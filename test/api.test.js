@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import path from 'node:path'
 import { createApp } from '../server/app.js'
 
 test('notes API creates, lists, reads, updates, validates and deletes notes', async () => {
@@ -33,5 +34,21 @@ test('notes API creates, lists, reads, updates, validates and deletes notes', as
   } finally {
     await new Promise(resolve => server.close(resolve))
     db.close()
+  }
+})
+
+test('SQLite notes persist after the app is reopened', () => {
+  const dbPath = path.resolve('test/.tmp-persistence.sqlite')
+  const first = createApp({ dbPath })
+  first.db.exec('DELETE FROM notes')
+  first.db.prepare('INSERT INTO notes (title, content) VALUES (?, ?)').run('Persistent', 'Saved on disk')
+  first.db.close()
+  const second = createApp({ dbPath })
+  try {
+    const note = second.db.prepare('SELECT title, content FROM notes').get()
+    assert.equal(note.title, 'Persistent')
+    assert.equal(note.content, 'Saved on disk')
+  } finally {
+    second.db.close()
   }
 })

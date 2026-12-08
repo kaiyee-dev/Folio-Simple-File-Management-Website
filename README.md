@@ -1,6 +1,6 @@
 # Folio Notes
 
-A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation.
+A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation. The interface uses a black, white, gray, and silver palette with custom CSS.
 
 ## Run locally
 
@@ -48,7 +48,7 @@ pnpm test
 pnpm build
 ```
 
-The API test uses an in-memory SQLite database and exercises the full CRUD flow, validation, and missing records.
+The tests exercise Express CRUD and validation, file-backed SQLite persistence, and the hosted Worker's matching CRUD contract. The UI is also checked in the published browser at narrow and wide widths.
 
 ## Docker and deployment
 
@@ -59,7 +59,7 @@ docker run -p 3000:3000 -v folio-data:/app/data folio-notes
 
 For Railway or another container host, deploy the Dockerfile and attach a persistent volume at `/app/data`. The app listens on `PORT` and stores the database at `/app/data/notes.sqlite` in the image. A writable persistent volume is necessary for notes to survive redeployments.
 
-The published Sites build uses the same Vue interface and REST endpoints with Cloudflare D1, a hosted SQLite database. `worker/handler.js` is its API adapter; the local and Docker setup use Express with a SQLite file. The hosted site currently has one shared note collection for its permitted visitors, so do not put private notes into a publicly shared deployment.
+The published Sites build uses the same Vue interface and REST endpoints with Cloudflare D1, a hosted SQLite database. `worker/handler.js` is its API adapter; the local and Docker setup use Express with a SQLite file. Sites cannot run the Express process, so the published deployment differs from the requested Express backend; use the Dockerfile on a Node host with persistent storage if the deployed stack must be Express. The hosted site currently has one shared note collection for its permitted visitors, so do not put private notes into a publicly shared deployment.
 
 ## Development Process
 
