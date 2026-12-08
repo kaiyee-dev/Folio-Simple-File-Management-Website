@@ -1,5 +1,9 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import DayNightToggle from './components/DayNightToggle.vue'
+import DeleteConfirmation from './components/DeleteConfirmation.vue'
+import HeatMap from './components/HeatMap.vue'
+import SignaturePad from './components/SignaturePad.vue'
 
 const copy = {
   en: {
@@ -30,7 +34,9 @@ const copy = {
     contentTooLong: 'Content must be 20,000 characters or fewer.', noteMissing: 'Note not found.',
     invalidId: 'Invalid note ID.', invalidJson: 'Invalid JSON.', tooLarge: 'Request is too large.',
     genericError: 'Something went wrong. Please try again.',
-    pageTitle: 'Folio — A home for your ideas', pageDescription: 'Capture, find, and shape your notes.'
+    pageTitle: 'Folio — A home for your ideas', pageDescription: 'Capture, find, and shape your notes.',
+    signatureHeading: 'Your signature', signatureHint: 'Sign this note. Saved on this device.',
+    signHere: 'Sign here', clearSignature: 'Clear', signedLabel: 'Signed', signAgain: 'Signed. Sign again', emptySignature: 'Empty signature pad'
   },
   zh: {
     navWorkspace: '工作区', newNote: '新建笔记', light: '亮色', dark: '暗色',
@@ -60,7 +66,9 @@ const copy = {
     contentTooLong: '内容不能超过 20,000 个字符。', noteMissing: '找不到这则笔记。',
     invalidId: '笔记编号无效。', invalidJson: '数据格式无效。', tooLarge: '请求内容过大。',
     genericError: '发生错误，请重试。',
-    pageTitle: 'Folio — 想法的归处', pageDescription: '记录、查找和整理你的笔记。'
+    pageTitle: 'Folio — 想法的归处', pageDescription: '记录、查找和整理你的笔记。',
+    signatureHeading: '你的签名', signatureHint: '为这则笔记签名，保存在此设备。',
+    signHere: '在此签名', clearSignature: '清除', signedLabel: '已签名', signAgain: '已签名。重新签名', emptySignature: '空白签名板'
   }
 }
 
@@ -135,6 +143,8 @@ function startMotion() {
 }
 
 const selected = computed(() => notes.value.find(note => note.id === selectedId.value))
+const signatureStorageKey = computed(() => `folio-signature-${selectedId.value || 'draft'}`)
+const signatureLabels = computed(() => ({ pad:t('signatureHeading'), hint:t('signHere'), clear:t('clearSignature'), signed:t('signedLabel'), again:t('signAgain'), empty:t('emptySignature') }))
 const isDirty = computed(() => selected.value
   ? title.value !== selected.value.title || content.value !== selected.value.content
   : Boolean(title.value || content.value))
@@ -214,6 +224,12 @@ async function saveNote() {
     const note = await api(selectedId.value ? `/api/notes/${selectedId.value}` : '/api/notes', {
       method: selectedId.value ? 'PUT' : 'POST', body: payload
     })
+    if (!selectedId.value) {
+      try {
+        const draft = localStorage.getItem('folio-signature-draft')
+        if (draft) { localStorage.setItem(`folio-signature-${note.id}`, draft); localStorage.removeItem('folio-signature-draft') }
+      } catch { /* Signature remains available in the current editor. */ }
+    }
     selectedId.value = note.id
     title.value = note.title
     content.value = note.content
@@ -229,6 +245,7 @@ async function deleteNote() {
   error.value = ''
   try {
     await api(`/api/notes/${selectedId.value}`, { method: 'DELETE' })
+    try { localStorage.removeItem(`folio-signature-${selectedId.value}`) } catch { /* Local storage may be unavailable. */ }
     notes.value = notes.value.filter(item => item.id !== selectedId.value)
     showDelete.value = false
     resetEditor()
@@ -270,7 +287,7 @@ onUnmounted(() => {
       <a class="brand-pill" href="#top" aria-label="Folio"><span class="brand-symbol">✳</span><strong>FOLIO</strong><span class="brand-indicator"></span></a>
       <nav class="header-actions" :aria-label="t('navWorkspace')">
         <button class="header-link" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
-        <button class="utility-button" type="button" :aria-label="t('switchTheme')" @click="theme = theme === 'light' ? 'dark' : 'light'"><span class="utility-icon" aria-hidden="true">{{ theme === 'light' ? '◐' : '◑' }}</span>{{ t(theme) }}</button>
+        <DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" />
         <button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button>
       </nav>
     </header>
@@ -278,7 +295,7 @@ onUnmounted(() => {
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
-        <div class="halftone-wordmark" aria-hidden="true">FOLIO</div>
+        <HeatMap class="hero-heat" />
         <div class="hero-bottom" data-reveal>
           <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
           <p>{{ t('heroAside') }}</p>
@@ -311,6 +328,7 @@ onUnmounted(() => {
             <div class="editor-topline"><span>{{ t('editorIndex') }}</span><span>{{ selected ? `N° ${String(selected.id).padStart(3, '0')}` : 'N° —' }}</span></div>
             <div class="editor-heading"><div><h3>{{ t(selected ? 'editingNote' : 'createHeading') }}</h3><p>{{ t('editorHint') }}</p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
             <form @submit.prevent="saveNote"><label for="note-title">{{ t('titleLabel') }}</label><input id="note-title" v-model="title" type="text" maxlength="120" :placeholder="t('titlePlaceholder')" required /><label for="note-content">{{ t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')"></textarea><div class="editor-form-foot"><span>{{ language === 'zh' ? `${characterCount} 字` : `${wordCount} ${t(wordCount === 1 ? 'word' : 'words')}` }} <span class="foot-separator">/</span> {{ content.length }} {{ t('characters') }}</span><button class="save-button" type="submit" :disabled="saving">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
+            <div class="signature-section"><div class="signature-topline"><strong>{{ t('signatureHeading') }}</strong><span>{{ t('signatureHint') }}</span></div><SignaturePad :key="signatureStorageKey" :storage-key="signatureStorageKey" :labels="signatureLabels" /></div>
             <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
           </section>
         </div>
@@ -318,6 +336,6 @@ onUnmounted(() => {
     </main>
 
     <footer class="site-footer"><span>✳ FOLIO</span><span>{{ t('footerLeft') }}</span><span>{{ t('footerRight') }} © {{ new Date().getFullYear() }}</span></footer>
-    <div v-if="showDelete" class="modal-backdrop" @click.self="showDelete = false"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-title"><div class="modal-mark" aria-hidden="true">!</div><span class="modal-eyebrow">{{ t('confirmationLabel') }}</span><h2 id="delete-title">{{ t('deleteHeading') }}</h2><p>{{ t('deleteBefore') }}{{ selected?.title }}{{ t('deleteAfter') }}</p><div class="modal-actions"><button type="button" class="cancel-button" @click="showDelete = false">{{ t('keep') }}</button><button type="button" class="confirm-delete" :disabled="saving" @click="deleteNote">{{ saving ? t('deleting') : t('delete') }}</button></div></div></div>
+    <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
   </div>
 </template>
