@@ -7,7 +7,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
    opening silver rings where nearby strokes melt together.
    Vue port of Bencho's field → palette method. */
 defineProps({ compact: Boolean })
-const W = 600, H = 170, word = 'Folio'
+const W = 600, H = 210, word = 'Folio'
 const shown = ref(null)
 let base, work, raf = 0, mounted = true
 const hand = { x: W/2, y: H/2, tx: W/2, ty: H/2, power: 0, want: 0 }
@@ -30,11 +30,11 @@ function build() {
   work = document.createElement('canvas'); work.width=W; work.height=H
   const g=base.getContext('2d'), off=W*3
   g.fillStyle='#000'; g.fillRect(0,0,W,H)
-  g.shadowColor='#fff'; g.shadowBlur=16; g.shadowOffsetX=off
+  g.shadowColor='#fff'; g.shadowBlur=20; g.shadowOffsetX=off
   g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'
-  let size=165
+  let size=200
   g.font=`800 ${size}px Manrope, system-ui, sans-serif`
-  size=Math.min(size,size*(W*.94)/g.measureText(word).width)
+  size=size*(W*.94)/g.measureText(word).width
   g.font=`800 ${size}px Manrope, system-ui, sans-serif`
   g.fillText(word,W/2-off,H/2+size*.04)
   g.fillText(word,W/2-off,H/2+size*.04)
@@ -52,7 +52,7 @@ function paint() {
   const g=work.getContext('2d',{willReadFrequently:true})
   g.globalCompositeOperation='source-over'; g.drawImage(base,0,0)
   if (hand.power>.002) {
-    const rad=190, amt=hand.power*.82
+    const rad=215, amt=hand.power*.88
     const cool=g.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,rad)
     const v=k=>Math.round(255*(1-amt*k))
     cool.addColorStop(0,`rgb(${v(1)},${v(1)},${v(1)})`)
@@ -66,7 +66,7 @@ function paint() {
   for (let y=0,i=0;y<H;y++) for (let x=0;x<W;x++,i+=4) {
     const f=src[i], alpha=255*clamp((f-55)/60,0,1)
     if (!alpha) continue
-    const d=Math.hypot(x-hand.x,y-hand.y)/180, t=clamp(1-d,0,1)
+    const d=Math.hypot(x-hand.x,y-hand.y)/205, t=clamp(1-d,0,1)
     const mix=hand.power*t*t*(3-2*t)
     /* A silver palette keeps the monochrome brief while retaining
        the original's light rim, bright band and dark centre. */
@@ -83,8 +83,8 @@ function paint() {
 function run() {
   if (raf || reduced()) return
   const step=()=>{
-    hand.x+=(hand.tx-hand.x)*.12; hand.y+=(hand.ty-hand.y)*.12
-    hand.power+=(hand.want-hand.power)*.09
+    hand.x+=(hand.tx-hand.x)*.08; hand.y+=(hand.ty-hand.y)*.08
+    hand.power+=(hand.want-hand.power)*.08
     paint()
     const still=Math.abs(hand.want-hand.power)<.005 && Math.abs(hand.tx-hand.x)<.3 && Math.abs(hand.ty-hand.y)<.3
     raf=still || !mounted?0:requestAnimationFrame(step)
@@ -100,7 +100,7 @@ function aim(event) {
 function leave(){hand.want=0;run()}
 onMounted(async()=>{
   shown.value.width=W; shown.value.height=H
-  try { await document.fonts.load('800 150px Manrope') } catch { /* Fallback remains a word. */ }
+  try { await document.fonts.load('800 200px Manrope') } catch { /* Fallback remains a word. */ }
   if(mounted) build()
 })
 onUnmounted(()=>{mounted=false;if(raf)cancelAnimationFrame(raf)})
@@ -113,10 +113,10 @@ onUnmounted(()=>{mounted=false;if(raf)cancelAnimationFrame(raf)})
 </template>
 
 <style scoped>
-.heat-map{position:relative;display:block;width:100%;max-width:100%;aspect-ratio:600/170;overflow:hidden;user-select:none}
+.heat-map{position:relative;display:block;width:100%;aspect-ratio:600/210;overflow:hidden;user-select:none}
 .heat-canvas{position:relative;z-index:1;display:block;width:100%;height:100%}
 .heat-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#96969a;font:800 clamp(48px,15vw,150px)/1 Manrope,sans-serif;letter-spacing:-.07em}
 .heat-canvas:not([width]){opacity:0}.heat-canvas[width]+.heat-fallback{opacity:0}
-.heat-compact{width:104px;flex:none}.heat-compact .heat-fallback{font-size:21px}
+.heat-compact{width:132px;flex:none}.heat-compact .heat-fallback{font-size:26px}
 @media(prefers-reduced-motion:reduce){.heat-map{pointer-events:none}}
 </style>
