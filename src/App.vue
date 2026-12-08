@@ -1,6 +1,91 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
+const copy = {
+  en: {
+    navWorkspace: 'Workspace', newNote: 'New note', light: 'Light', dark: 'Dark',
+    switchTheme: 'Switch color theme', switchLanguage: 'Switch language',
+    heroTag: 'A PLACE FOR WHAT MATTERS', heroLineOne: 'Make space', heroLineTwo: 'for ideas.',
+    heroAside: 'Your thoughts deserve more than a blank page. Capture them, shape them, return to them.',
+    heroScroll: 'SCROLL TO YOUR NOTES', heroMeta: 'A thoughtful home for every thought.', heroEdition: 'EST. 2026 / VOL. 01',
+    sectionIndex: '01 / YOUR WORKSPACE', notesHeading: 'Thoughts in progress.',
+    sectionAside: 'Everything you write, all in one place. Select a note to continue where you left off.',
+    allNotes: 'All notes', recent: 'Recent', search: 'Search titles or content',
+    loading: 'Loading your notes…', loadFailed: 'Could not load your notes.', retry: 'Try again',
+    noMatches: 'Nothing found.', noMatchesHint: 'Try another search term.',
+    empty: 'A fresh page awaits.', emptyHint: 'Create your first note to begin.',
+    noContent: 'No content yet', editorIndex: '02 / THE EDITOR', archiveLabel: 'FOLIO ARCHIVE', confirmationLabel: 'FOLIO / CONFIRMATION',
+    editingNote: 'Edit your note.', createHeading: 'Start something new.',
+    editorHint: 'A clear space to put your thoughts into words.',
+    titleLabel: 'TITLE', contentLabel: 'YOUR THOUGHTS',
+    titlePlaceholder: 'Give this thought a name…', contentPlaceholder: 'Begin writing here…',
+    words: 'words', word: 'word', characters: 'characters',
+    create: 'Create note', save: 'Save changes', saving: 'Saving…',
+    saved: 'All changes saved', deleted: 'Note deleted', deleteLabel: 'Delete note',
+    deleteHeading: 'Delete this note?', deleteBefore: '“', deleteAfter: '” will be permanently removed. This cannot be undone.',
+    keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…',
+    footerLeft: 'Keep the thoughts worth keeping.', footerRight: 'Made for curious minds.',
+    discardPrompt: 'Discard your unsaved changes?', titleRequired: 'Please enter a title.',
+    invalidBody: 'Title and content must be text.', titleTooLong: 'Title must be 120 characters or fewer.',
+    contentTooLong: 'Content must be 20,000 characters or fewer.', noteMissing: 'Note not found.',
+    invalidId: 'Invalid note ID.', invalidJson: 'Invalid JSON.', tooLarge: 'Request is too large.',
+    genericError: 'Something went wrong. Please try again.',
+    pageTitle: 'Folio — A home for your ideas', pageDescription: 'Capture, find, and shape your notes.'
+  },
+  zh: {
+    navWorkspace: '工作区', newNote: '新建笔记', light: '亮色', dark: '暗色',
+    switchTheme: '切换亮色或暗色模式', switchLanguage: '切换语言',
+    heroTag: '给重要的想法留个位置', heroLineOne: '为想法', heroLineTwo: '留出空间。',
+    heroAside: '每个念头都值得被认真收藏。记录、打磨，再随时回来接着写。',
+    heroScroll: '向下查看笔记', heroMeta: '让每个想法都有归处。', heroEdition: '始于 2026 / 第 01 卷',
+    sectionIndex: '01 / 我的工作区', notesHeading: '正在生长的想法。',
+    sectionAside: '你的所有文字，都在这里。选择一则笔记，继续未写完的故事。',
+    allNotes: '全部笔记', recent: '最近', search: '搜索标题或内容',
+    loading: '正在加载笔记…', loadFailed: '无法加载笔记。', retry: '重试',
+    noMatches: '没有找到结果。', noMatchesHint: '试试其他关键词。',
+    empty: '从空白页开始。', emptyHint: '创建第一则笔记，记录你的想法。',
+    noContent: '暂无内容', editorIndex: '02 / 编辑器', archiveLabel: 'FOLIO 笔记库', confirmationLabel: 'FOLIO / 删除确认',
+    editingNote: '继续编辑。', createHeading: '写下新的想法。',
+    editorHint: '把脑海里的想法，慢慢写成文字。',
+    titleLabel: '标题', contentLabel: '笔记内容',
+    titlePlaceholder: '给这个想法起个名字…', contentPlaceholder: '从这里开始写…',
+    words: '词', word: '词', characters: '字符',
+    create: '创建笔记', save: '保存修改', saving: '保存中…',
+    saved: '所有修改已保存', deleted: '笔记已删除', deleteLabel: '删除笔记',
+    deleteHeading: '删除这则笔记？', deleteBefore: '“', deleteAfter: '”将被永久删除，此操作无法撤销。',
+    keep: '保留笔记', delete: '确认删除', deleting: '删除中…',
+    footerLeft: '留住值得记住的想法。', footerRight: '献给好奇的你。',
+    discardPrompt: '放弃尚未保存的修改吗？', titleRequired: '请填写标题。',
+    invalidBody: '标题和内容必须是文字。', titleTooLong: '标题不能超过 120 个字符。',
+    contentTooLong: '内容不能超过 20,000 个字符。', noteMissing: '找不到这则笔记。',
+    invalidId: '笔记编号无效。', invalidJson: '数据格式无效。', tooLarge: '请求内容过大。',
+    genericError: '发生错误，请重试。',
+    pageTitle: 'Folio — 想法的归处', pageDescription: '记录、查找和整理你的笔记。'
+  }
+}
+
+function storedPreference(key, fallback) {
+  try { return localStorage.getItem(key) || fallback } catch { return fallback }
+}
+
+const language = ref(storedPreference('folio-language', navigator.language.startsWith('zh') ? 'zh' : 'en'))
+const theme = ref(storedPreference('folio-theme', 'light'))
+if (!['en', 'zh'].includes(language.value)) language.value = 'en'
+if (!['light', 'dark'].includes(theme.value)) theme.value = 'light'
+
+watch(language, value => {
+  document.documentElement.lang = value === 'zh' ? 'zh-CN' : 'en'
+  document.title = copy[value].pageTitle
+  document.querySelector('meta[name="description"]')?.setAttribute('content', copy[value].pageDescription)
+  try { localStorage.setItem('folio-language', value) } catch { /* Preferences remain usable this visit. */ }
+}, { immediate: true })
+watch(theme, value => {
+  document.documentElement.dataset.theme = value
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#0e0e0e' : '#f6f6f3')
+  try { localStorage.setItem('folio-theme', value) } catch { /* Preferences remain usable this visit. */ }
+}, { immediate: true })
+
+const t = key => copy[language.value][key] || key
 const notes = ref([])
 const selectedId = ref(null)
 const title = ref('')
@@ -8,12 +93,16 @@ const content = ref('')
 const search = ref('')
 const status = ref('')
 const error = ref('')
+const loadError = ref(false)
 const loading = ref(true)
 const saving = ref(false)
 const showDelete = ref(false)
 const view = ref('all')
 
 const selected = computed(() => notes.value.find(note => note.id === selectedId.value))
+const isDirty = computed(() => selected.value
+  ? title.value !== selected.value.title || content.value !== selected.value.content
+  : Boolean(title.value || content.value))
 const filteredNotes = computed(() => {
   const term = search.value.trim().toLowerCase()
   return notes.value.filter(note => {
@@ -22,49 +111,63 @@ const filteredNotes = computed(() => {
   })
 })
 const wordCount = computed(() => content.value.trim() ? content.value.trim().split(/\s+/).length : 0)
+const characterCount = computed(() => content.value.replace(/\s/g, '').length)
+const noteCount = computed(() => String(notes.value.length).padStart(2, '0'))
+const errorKeys = {
+  'Please enter a title.': 'titleRequired',
+  'Title and content must be text.': 'invalidBody',
+  'Title must be 120 characters or fewer.': 'titleTooLong',
+  'Content must be 20000 characters or fewer.': 'contentTooLong',
+  'Note not found.': 'noteMissing', 'Invalid note ID.': 'invalidId',
+  'Invalid JSON.': 'invalidJson', 'Request is too large.': 'tooLarge'
+}
+const errorText = computed(() => error.value ? t(errorKeys[error.value] || 'genericError') : '')
 
 async function api(url, options = {}) {
   const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options })
   if (response.status === 204) return null
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.')
+  if (!response.ok) throw new Error(data.error || 'Something went wrong.')
   return data
 }
 
 async function loadNotes() {
   loading.value = true
-  error.value = ''
-  try {
-    notes.value = await api('/api/notes')
-  } catch (err) {
-    error.value = err.message
-  } finally {
-    loading.value = false
-  }
+  loadError.value = false
+  try { notes.value = await api('/api/notes') }
+  catch { loadError.value = true }
+  finally { loading.value = false }
 }
 
-function newNote() {
+function resetEditor() {
   selectedId.value = null
   title.value = ''
   content.value = ''
   status.value = ''
   error.value = ''
-  document.getElementById('note-title')?.focus()
+}
+
+function newNote() {
+  if (isDirty.value && !window.confirm(t('discardPrompt'))) return
+  resetEditor()
+  nextTick(() => document.getElementById('note-title')?.focus())
 }
 
 function selectNote(note) {
+  if (note.id === selectedId.value) return
+  if (isDirty.value && !window.confirm(t('discardPrompt'))) return
   selectedId.value = note.id
   title.value = note.title
   content.value = note.content
   status.value = ''
   error.value = ''
-  if (window.innerWidth < 760) document.getElementById('editor')?.scrollIntoView({ behavior: 'smooth' })
+  if (window.innerWidth < 800) nextTick(() => document.getElementById('editor')?.scrollIntoView({ behavior: 'smooth' }))
 }
 
 async function saveNote() {
   if (saving.value) return
   if (!title.value.trim()) {
-    error.value = 'Please add a title before saving.'
+    error.value = 'Please enter a title.'
     document.getElementById('note-title')?.focus()
     return
   }
@@ -77,37 +180,36 @@ async function saveNote() {
       method: selectedId.value ? 'PUT' : 'POST', body: payload
     })
     selectedId.value = note.id
+    title.value = note.title
+    content.value = note.content
     notes.value = [note, ...notes.value.filter(item => item.id !== note.id)]
-    status.value = 'All changes saved'
-  } catch (err) {
-    error.value = err.message
-  } finally {
-    saving.value = false
-  }
+    status.value = 'saved'
+  } catch (err) { error.value = err.message }
+  finally { saving.value = false }
 }
 
 async function deleteNote() {
-  if (!selectedId.value) return
+  if (!selectedId.value || saving.value) return
   saving.value = true
   error.value = ''
   try {
     await api(`/api/notes/${selectedId.value}`, { method: 'DELETE' })
     notes.value = notes.value.filter(item => item.id !== selectedId.value)
     showDelete.value = false
-    newNote()
-    status.value = 'Note deleted'
+    resetEditor()
+    status.value = 'deleted'
   } catch (err) {
     showDelete.value = false
     error.value = err.message
-  } finally {
-    saving.value = false
-  }
+  } finally { saving.value = false }
 }
 
 function formatDate(value) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(language.value === 'zh' ? 'zh-CN' : 'en-US', {
+    year: 'numeric', month: 'short', day: 'numeric'
+  }).format(date)
 }
 
 function onShortcut(event) {
@@ -115,52 +217,67 @@ function onShortcut(event) {
     event.preventDefault()
     saveNote()
   }
+  if (event.key === 'Escape') showDelete.value = false
 }
 
+function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' }) }
 onMounted(loadNotes)
 </script>
 
 <template>
-  <div class="app-shell" @keydown="onShortcut">
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">✳</span><span>folio<span class="brand-dot">.</span></span></div>
-      <div class="sidebar-main">
-        <button class="new-button" type="button" @click="newNote"><span class="plus">＋</span> New note</button>
-        <div class="side-label">WORKSPACE</div>
-        <button class="nav-item" :class="{ active: view === 'all' }" type="button" @click="view = 'all'">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-          All notes <span class="count">{{ notes.length }}</span>
-        </button>
-        <button class="nav-item" :class="{ active: view === 'recent' }" type="button" @click="view = 'recent'">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
-          Recent
-        </button>
-      </div>
-      <div class="sidebar-bottom"><div class="avatar">F</div><div><strong>Your workspace</strong><span>All your ideas in one place</span></div></div>
-    </aside>
+  <div class="site-shell" @keydown="onShortcut">
+    <header class="site-header">
+      <a class="brand-pill" href="#top" aria-label="Folio"><span class="brand-symbol">✳</span><strong>FOLIO</strong><span class="brand-indicator"></span></a>
+      <nav class="header-actions" :aria-label="t('navWorkspace')">
+        <button class="header-link" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
+        <button class="utility-button" type="button" :aria-label="t('switchTheme')" @click="theme = theme === 'light' ? 'dark' : 'light'"><span class="utility-icon" aria-hidden="true">{{ theme === 'light' ? '◐' : '◑' }}</span>{{ t(theme) }}</button>
+        <button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button>
+      </nav>
+    </header>
 
-    <main class="main-area">
-      <header class="topbar"><span>Workspace <span class="breadcrumb">/</span> {{ view === 'all' ? 'All notes' : 'Recent' }}</span><div class="topbar-right"><span class="online-dot"></span> Your personal space</div></header>
-      <div class="page-content">
-        <div class="page-heading"><div><div class="eyebrow">YOUR CREATIVE SPACE</div><h1>Good ideas start here<span>.</span></h1><p>A home for everything on your mind. Capture it, keep it, make it yours.</p></div><div class="heading-decoration" aria-hidden="true">✳</div></div>
-        <div class="workspace-grid">
-          <section class="notes-panel" aria-label="Notes list">
-            <div class="panel-heading"><div><h2>My notes</h2><p>{{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }} in your collection</p></div><button class="icon-button mobile-new" type="button" aria-label="New note" @click="newNote">＋</button></div>
-            <label class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input v-model="search" type="search" placeholder="Search your notes..." aria-label="Search notes" /></label>
-            <div v-if="loading" class="empty-list">Loading your notes…</div>
-            <div v-else-if="!filteredNotes.length" class="empty-list"><div class="empty-icon">✦</div><strong>{{ search ? 'No matching notes' : 'A fresh page awaits' }}</strong><span>{{ search ? 'Try a different search.' : 'Create your first note to get started.' }}</span></div>
-            <div v-else class="notes-list"><button v-for="note in filteredNotes" :key="note.id" class="note-card" :class="{ selected: note.id === selectedId }" type="button" @click="selectNote(note)"><span class="note-card-top"><strong>{{ note.title }}</strong><span class="card-spark">✦</span></span><span class="note-preview">{{ note.content || 'No content yet' }}</span><span class="note-date">{{ formatDate(note.updatedAt) }}</span></button></div>
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-topline"><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
+        <div class="halftone-wordmark" aria-hidden="true">FOLIO</div>
+        <div class="hero-bottom">
+          <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
+          <p>{{ t('heroAside') }}</p>
+        </div>
+        <div class="hero-foot"><button type="button" @click="scrollToWorkspace">{{ t('heroScroll') }}</button><span>{{ t('heroMeta') }}</span></div>
+        <div class="halftone-edge" aria-hidden="true"></div>
+      </section>
+
+      <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
+        <div class="section-topline"><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
+        <div class="section-intro"><h2 id="workspace-heading">{{ t('notesHeading') }} <sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
+        <div class="workspace-layout">
+          <section class="library" :aria-label="t('allNotes')">
+            <div class="library-toolbar">
+              <div class="view-tabs" role="group" :aria-label="t('navWorkspace')">
+                <button type="button" :class="{ active: view === 'all' }" :aria-pressed="view === 'all'" @click="view = 'all'">{{ t('allNotes') }} <span>{{ noteCount }}</span></button>
+                <button type="button" :class="{ active: view === 'recent' }" :aria-pressed="view === 'recent'" @click="view = 'recent'">{{ t('recent') }}</button>
+              </div>
+              <button class="new-note-button" type="button" @click="newNote"><span aria-hidden="true">＋</span> {{ t('newNote') }}</button>
+            </div>
+            <label class="search-field"><span aria-hidden="true">⌕</span><input v-model="search" type="search" :placeholder="t('search')" :aria-label="t('search')" /></label>
+            <div v-if="loading" class="library-empty" role="status">{{ t('loading') }}</div>
+            <div v-else-if="loadError" class="library-empty" role="alert">{{ t('loadFailed') }} <button type="button" @click="loadNotes">{{ t('retry') }}</button></div>
+            <div v-else-if="!filteredNotes.length" class="library-empty"><span class="empty-asterisk" aria-hidden="true">✳</span><strong>{{ t(search ? 'noMatches' : 'empty') }}</strong><p>{{ t(search ? 'noMatchesHint' : 'emptyHint') }}</p></div>
+            <div v-else class="note-list"><button v-for="(note, index) in filteredNotes" :key="note.id" class="note-row" :class="{ selected: selectedId === note.id }" type="button" @click="selectNote(note)"><span class="row-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="row-body"><strong>{{ note.title }}</strong><span>{{ note.content || t('noContent') }}</span><small>{{ formatDate(note.updatedAt) }}</small></span><span class="row-arrow" aria-hidden="true">✳</span></button></div>
+            <div class="library-foot"><span>{{ t('archiveLabel') }}</span><span>{{ noteCount }} / ∞</span></div>
           </section>
 
-          <section id="editor" class="editor-panel" aria-label="Note editor">
-            <div class="editor-header"><div><span class="editor-kicker">{{ selected ? 'EDITING NOTE' : 'NEW NOTE' }}</span><h2>{{ selected ? 'Your note' : 'Create something new' }}</h2></div><div class="editor-actions"><button v-if="selected" class="delete-button" type="button" aria-label="Delete note" title="Delete note" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button><span class="editor-ornament">✳</span></div></div>
-            <form @submit.prevent="saveNote"><label class="field-label" for="note-title">TITLE</label><input id="note-title" v-model="title" class="title-input" type="text" maxlength="120" placeholder="Give your note a title..." required /><div class="field-divider"></div><label class="field-label" for="note-content">YOUR THOUGHTS</label><textarea id="note-content" v-model="content" maxlength="20000" placeholder="Start writing. Every great idea begins with a single thought..."></textarea><div class="editor-footer"><span class="word-count">{{ wordCount }} {{ wordCount === 1 ? 'word' : 'words' }} <span>·</span> {{ content.length }} characters</span><button class="save-button" type="submit" :disabled="saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h12l3 3v13H4V4h1Zm2 0v6h9V4M7 20v-7h10v7"/></svg>{{ saving ? 'Saving…' : selected ? 'Save changes' : 'Create note' }}</button></div></form>
-            <p v-if="error" class="message error" role="alert">{{ error }} <button type="button" @click="loadNotes">Retry loading</button></p><p v-else-if="status" class="message success" role="status">✓ {{ status }}</p>
+          <section id="editor" class="editor" :aria-label="t('editorIndex')">
+            <div class="editor-topline"><span>{{ t('editorIndex') }}</span><span>{{ selected ? `N° ${String(selected.id).padStart(3, '0')}` : 'N° —' }}</span></div>
+            <div class="editor-heading"><div><h3>{{ t(selected ? 'editingNote' : 'createHeading') }}</h3><p>{{ t('editorHint') }}</p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
+            <form @submit.prevent="saveNote"><label for="note-title">{{ t('titleLabel') }}</label><input id="note-title" v-model="title" type="text" maxlength="120" :placeholder="t('titlePlaceholder')" required /><label for="note-content">{{ t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')"></textarea><div class="editor-form-foot"><span>{{ language === 'zh' ? `${characterCount} 字` : `${wordCount} ${t(wordCount === 1 ? 'word' : 'words')}` }} <span class="foot-separator">/</span> {{ content.length }} {{ t('characters') }}</span><button class="save-button" type="submit" :disabled="saving">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
+            <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
           </section>
         </div>
-        <footer class="page-footer"><span>Made for the moments worth remembering.</span><span>Folio © {{ new Date().getFullYear() }}</span></footer>
-      </div>
+      </section>
     </main>
-    <div v-if="showDelete" class="modal-backdrop" @click.self="showDelete = false"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-title"><div class="modal-symbol">!</div><h2 id="delete-title">Delete this note?</h2><p>“{{ selected?.title }}” will be permanently removed. This can't be undone.</p><div class="modal-actions"><button type="button" class="cancel-button" @click="showDelete = false">Keep note</button><button type="button" class="confirm-delete" :disabled="saving" @click="deleteNote">{{ saving ? 'Deleting…' : 'Delete note' }}</button></div></div></div>
+
+    <footer class="site-footer"><span>✳ FOLIO</span><span>{{ t('footerLeft') }}</span><span>{{ t('footerRight') }} © {{ new Date().getFullYear() }}</span></footer>
+    <div v-if="showDelete" class="modal-backdrop" @click.self="showDelete = false"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-title"><div class="modal-mark" aria-hidden="true">!</div><span class="modal-eyebrow">{{ t('confirmationLabel') }}</span><h2 id="delete-title">{{ t('deleteHeading') }}</h2><p>{{ t('deleteBefore') }}{{ selected?.title }}{{ t('deleteAfter') }}</p><div class="modal-actions"><button type="button" class="cancel-button" @click="showDelete = false">{{ t('keep') }}</button><button type="button" class="confirm-delete" :disabled="saving" @click="deleteNote">{{ saving ? t('deleting') : t('delete') }}</button></div></div></div>
   </div>
 </template>

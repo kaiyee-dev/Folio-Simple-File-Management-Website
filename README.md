@@ -1,6 +1,8 @@
 # Folio Notes
 
-A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation. The interface uses a black, white, gray, and silver palette with custom CSS.
+A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
+
+The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, halftone lettering, generous spacing, fine rules, and a work-gallery rhythm. Its note editor and content are designed specifically for Folio.
 
 ## Run locally
 
@@ -65,6 +67,8 @@ The published Sites build uses the same Vue interface and REST endpoints with Cl
 
 AI assisted with initial implementation ideas. I reviewed and adjusted the output before including it:
 
-1. **Prompt:** “Design a responsive Vue note manager with a focused editor and searchable list.” **Output:** A two-column workspace concept with cards and an editor. **Modified and verified:** I implemented it with Vue single-file components and custom CSS, then checked the production build and responsive layout. **Why:** A direct layout keeps the CRUD flow visible without extra navigation.
+1. **Prompt:** “Adapt the editorial typography, halftone graphics, and open spacing of CNSL404 to a responsive notes workspace.” **Output:** A large introductory section followed by a numbered note list and focused editor. **Modified and verified:** I wrote the layout in Vue and CSS, kept the note actions visible in the workspace, and checked desktop and mobile layouts. **Why:** The reference is a portfolio, so its visual rhythm needed to serve note creation and editing.
 2. **Prompt:** “Sketch REST endpoints for note CRUD using Express and SQLite.” **Output:** Route structure for list, detail, create, update, and delete. **Modified and verified:** I added strict ID and input validation, parameterized SQL, consistent errors, and an in-memory API test. **Why:** These checks prevent malformed input from reaching the database and make failures clear to users.
 3. **Prompt:** “Suggest a safe delete interaction for a note app.” **Output:** A confirmation dialog with cancel and delete actions. **Modified and verified:** I wired it to the DELETE endpoint and confirmed the list updates only after a successful response. **Why:** Deleting a note is irreversible and should require a deliberate choice.
+
+The design uses custom CSS. It does not require Tailwind, Vuetify, Figma, or animation packages.
