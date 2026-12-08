@@ -30,11 +30,11 @@ function build() {
   work = document.createElement('canvas'); work.width=W; work.height=H
   const g=base.getContext('2d'), off=W*3
   g.fillStyle='#000'; g.fillRect(0,0,W,H)
-  g.shadowColor='#fff'; g.shadowBlur=12; g.shadowOffsetX=off
+  g.shadowColor='#fff'; g.shadowBlur=16; g.shadowOffsetX=off
   g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'
-  let size=150
+  let size=165
   g.font=`800 ${size}px Manrope, system-ui, sans-serif`
-  size=Math.min(size,size*(W*.88)/g.measureText(word).width)
+  size=Math.min(size,size*(W*.94)/g.measureText(word).width)
   g.font=`800 ${size}px Manrope, system-ui, sans-serif`
   g.fillText(word,W/2-off,H/2+size*.04)
   g.fillText(word,W/2-off,H/2+size*.04)
@@ -52,7 +52,7 @@ function paint() {
   const g=work.getContext('2d',{willReadFrequently:true})
   g.globalCompositeOperation='source-over'; g.drawImage(base,0,0)
   if (hand.power>.002) {
-    const rad=165, amt=hand.power*.73
+    const rad=190, amt=hand.power*.82
     const cool=g.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,rad)
     const v=k=>Math.round(255*(1-amt*k))
     cool.addColorStop(0,`rgb(${v(1)},${v(1)},${v(1)})`)
@@ -83,8 +83,8 @@ function paint() {
 function run() {
   if (raf || reduced()) return
   const step=()=>{
-    hand.x+=(hand.tx-hand.x)*.18; hand.y+=(hand.ty-hand.y)*.18
-    hand.power+=(hand.want-hand.power)*.13
+    hand.x+=(hand.tx-hand.x)*.12; hand.y+=(hand.ty-hand.y)*.12
+    hand.power+=(hand.want-hand.power)*.09
     paint()
     const still=Math.abs(hand.want-hand.power)<.005 && Math.abs(hand.tx-hand.x)<.3 && Math.abs(hand.ty-hand.y)<.3
     raf=still || !mounted?0:requestAnimationFrame(step)
@@ -117,6 +117,6 @@ onUnmounted(()=>{mounted=false;if(raf)cancelAnimationFrame(raf)})
 .heat-canvas{position:relative;z-index:1;display:block;width:100%;height:100%}
 .heat-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#96969a;font:800 clamp(48px,15vw,150px)/1 Manrope,sans-serif;letter-spacing:-.07em}
 .heat-canvas:not([width]){opacity:0}.heat-canvas[width]+.heat-fallback{opacity:0}
-.heat-compact{width:72px;flex:none}.heat-compact .heat-fallback{font-size:16px}
+.heat-compact{width:104px;flex:none}.heat-compact .heat-fallback{font-size:21px}
 @media(prefers-reduced-motion:reduce){.heat-map{pointer-events:none}}
 </style>

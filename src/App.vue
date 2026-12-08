@@ -7,7 +7,7 @@ import SignaturePad from './components/SignaturePad.vue'
 
 const copy = {
   en: {
-    navWorkspace: 'Workspace', newNote: 'New note', light: 'Light', dark: 'Dark',
+    navWorkspace: 'Workspace', navHome: 'Home', navMenu: 'Open menu', closeMenu: 'Close menu', newNote: 'New note', light: 'Light', dark: 'Dark',
     switchTheme: 'Switch color theme', switchLanguage: 'Switch language',
     heroTag: 'A PLACE FOR WHAT MATTERS', heroLineOne: 'Make space', heroLineTwo: 'for ideas.',
     heroAside: 'Your thoughts deserve more than a blank page. Capture them, shape them, return to them.',
@@ -39,7 +39,7 @@ const copy = {
     signHere: 'Sign here', clearSignature: 'Clear', signedLabel: 'Signed', signAgain: 'Signed. Sign again', emptySignature: 'Empty signature pad'
   },
   zh: {
-    navWorkspace: '工作区', newNote: '新建笔记', light: '亮色', dark: '暗色',
+    navWorkspace: '工作区', navHome: '首页', navMenu: '打开菜单', closeMenu: '关闭菜单', newNote: '新建笔记', light: '亮色', dark: '暗色',
     switchTheme: '切换亮色或暗色模式', switchLanguage: '切换语言',
     heroTag: '给重要的想法留个位置', heroLineOne: '为想法', heroLineTwo: '留出空间。',
     heroAside: '每个念头都值得被认真收藏。记录、打磨，再随时回来接着写。',
@@ -106,6 +106,7 @@ const loading = ref(true)
 const saving = ref(false)
 const showDelete = ref(false)
 const view = ref('all')
+const menuOpen = ref(false)
 const isScrolled = ref(false)
 const motionReady = ref(false)
 let revealObserver
@@ -193,9 +194,15 @@ function resetEditor() {
 }
 
 function newNote() {
-  if (isDirty.value && !window.confirm(t('discardPrompt'))) return
+  if (isDirty.value && !window.confirm(t('discardPrompt'))) return false
   resetEditor()
   nextTick(() => document.getElementById('note-title')?.focus())
+  return true
+}
+
+function createFromNav() {
+  menuOpen.value = false
+  if (newNote()) nextTick(() => document.getElementById('editor')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }))
 }
 
 function selectNote(note) {
@@ -269,7 +276,7 @@ function onShortcut(event) {
     event.preventDefault()
     saveNote()
   }
-  if (event.key === 'Escape') showDelete.value = false
+  if (event.key === 'Escape') { showDelete.value = false; menuOpen.value = false }
 }
 
 function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }) }
@@ -284,12 +291,17 @@ onUnmounted(() => {
 <template>
   <div class="site-shell" :class="{ 'motion-ready': motionReady }" @keydown="onShortcut">
     <header class="site-header" :class="{ 'is-scrolled': isScrolled }">
-      <a class="brand-pill" href="#top" aria-label="Folio"><HeatMap compact /><span class="brand-indicator"></span></a>
-      <nav class="header-actions" :aria-label="t('navWorkspace')">
-        <button class="header-link" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
-        <DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" />
-        <button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button>
+      <a class="brand-pill" href="#top" aria-label="Folio" @click="menuOpen = false"><HeatMap compact /><span class="brand-indicator"></span></a>
+      <nav class="header-links" :aria-label="t('navWorkspace')">
+        <a href="#top">{{ t('navHome') }}</a>
+        <button type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
       </nav>
+      <div class="header-actions">
+        <div class="desktop-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button></div>
+        <button class="nav-primary" type="button" @click="createFromNav">{{ t('newNote') }} <span aria-hidden="true">＋</span></button>
+        <button class="menu-toggle" type="button" :aria-label="t(menuOpen ? 'closeMenu' : 'navMenu')" :aria-expanded="menuOpen" aria-controls="mobile-nav" @click="menuOpen = !menuOpen"><span></span><span></span></button>
+      </div>
+      <nav v-if="menuOpen" id="mobile-nav" class="mobile-nav" :aria-label="t('navWorkspace')"><a href="#top" @click="menuOpen = false">{{ t('navHome') }}</a><button type="button" @click="menuOpen = false; scrollToWorkspace()">{{ t('navWorkspace') }}</button><div class="mobile-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button></div></nav>
     </header>
 
     <main id="top">
