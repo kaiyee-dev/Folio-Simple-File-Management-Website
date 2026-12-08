@@ -1,0 +1,70 @@
+# Folio Notes
+
+A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation.
+
+## Run locally
+
+Requires Node.js 24 or newer and pnpm.
+
+```bash
+pnpm install
+pnpm dev:api
+```
+
+In a second terminal:
+
+```bash
+pnpm dev
+```
+
+Open `http://localhost:5173`. Vite forwards `/api` requests to Express on port 3000.
+
+For a single production process:
+
+```bash
+pnpm build
+pnpm start
+```
+
+Open `http://localhost:3000`. Notes are stored at `data/notes.sqlite` by default. Set `DB_PATH` to a writable persistent path to change this. Set `PORT` for the server port.
+
+## API
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/notes` | List notes, newest updated first |
+| GET | `/api/notes/:id` | Get a note |
+| POST | `/api/notes` | Create a note |
+| PUT | `/api/notes/:id` | Update a note |
+| DELETE | `/api/notes/:id` | Delete a note |
+| GET | `/api/health` | Health check |
+
+POST and PUT accept JSON with `title` and `content` strings. The title is required and limited to 120 characters; content is limited to 20,000 characters. Errors return JSON with an `error` message.
+
+## Tests
+
+```bash
+pnpm test
+pnpm build
+```
+
+The API test uses an in-memory SQLite database and exercises the full CRUD flow, validation, and missing records.
+
+## Docker and deployment
+
+```bash
+docker build -t folio-notes .
+docker run -p 3000:3000 -v folio-data:/app/data folio-notes
+```
+
+For Railway or another container host, deploy the Dockerfile and attach a persistent volume at `/app/data`. The app listens on `PORT` and stores the database at `/app/data/notes.sqlite` in the image. A writable persistent volume is necessary for notes to survive redeployments.
+
+The published Sites build uses the same Vue interface and REST endpoints with Cloudflare D1, a hosted SQLite database. `worker/handler.js` is its API adapter; the local and Docker setup use Express with a SQLite file. The hosted site currently has one shared note collection for its permitted visitors, so do not put private notes into a publicly shared deployment.
+
+## Development Process
+
+AI assisted with initial implementation ideas. I reviewed and adjusted the output before including it:
+
+1. **Prompt:** “Design a responsive Vue note manager with a focused editor and searchable list.” **Output:** A two-column workspace concept with cards and an editor. **Modified and verified:** I implemented it with Vue single-file components and custom CSS, then checked the production build and responsive layout. **Why:** A direct layout keeps the CRUD flow visible without extra navigation.
+2. **Prompt:** “Sketch REST endpoints for note CRUD using Express and SQLite.” **Output:** Route structure for list, detail, create, update, and delete. **Modified and verified:** I added strict ID and input validation, parameterized SQL, consistent errors, and an in-memory API test. **Why:** These checks prevent malformed input from reaching the database and make failures clear to users.
+3. **Prompt:** “Suggest a safe delete interaction for a note app.” **Output:** A confirmation dialog with cancel and delete actions. **Modified and verified:** I wired it to the DELETE endpoint and confirmed the list updates only after a successful response. **Why:** Deleting a note is irreversible and should require a deliberate choice.

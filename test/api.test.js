@@ -1,0 +1,37 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { createApp } from '../server/app.js'
+
+test('notes API creates, lists, reads, updates, validates and deletes notes', async () => {
+  const { app, db } = createApp({ dbPath: ':memory:' })
+  const server = createServer(app)
+  await new Promise(resolve => server.listen(0, resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+  const request = async (path, options) => {
+    const response = await fetch(`${base}${path}`, options)
+    return { status: response.status, body: response.status === 204 ? null : await response.json() }
+  }
+  const json = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  try {
+    assert.deepEqual((await request('/api/notes')).body, [])
+    assert.equal((await request('/api/notes', json('POST', { title: ' ', content: 'x' }))).status, 400)
+    const created = await request('/api/notes', json('POST', { title: ' First ', content: 'A thought' }))
+    assert.equal(created.status, 201)
+    assert.equal(created.body.title, 'First')
+    const id = created.body.id
+    assert.equal((await request('/api/notes')).body.length, 1)
+    assert.equal((await request(`/api/notes/${id}`)).body.content, 'A thought')
+    const updated = await request(`/api/notes/${id}`, json('PUT', { title: 'Revised', content: 'More detail' }))
+    assert.equal(updated.body.title, 'Revised')
+    assert.equal(updated.body.content, 'More detail')
+    assert.equal((await request('/api/notes/nope')).status, 400)
+    assert.equal((await request('/api/notes/999')).status, 404)
+    assert.equal((await request(`/api/notes/${id}`, { method: 'DELETE' })).status, 204)
+    assert.equal((await request(`/api/notes/${id}`, { method: 'DELETE' })).status, 404)
+    assert.deepEqual((await request('/api/notes')).body, [])
+  } finally {
+    await new Promise(resolve => server.close(resolve))
+    db.close()
+  }
+})
