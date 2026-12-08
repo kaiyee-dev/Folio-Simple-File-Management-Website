@@ -118,6 +118,7 @@ button:disabled { cursor: wait; opacity: .6; }
 }
 .delete-button:hover { color: #17191a; border-color: #94999d; background: #f0f1f1; }
 .delete-button svg { width: 17px; height: 17px; }
+.icon-button.mobile-new { display: none; }
 .editor-ornament { color: #cbd0d3; font-size: 32px; line-height: 1; }
 .field-label { display: block; margin-bottom: 10px; color: #6f7579; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; }
 .title-input { display: block; width: 100%; padding: 0 0 13px; border: 0; outline: 0; color: #222527; font: 700 20px Manrope, sans-serif; }
@@ -166,7 +167,7 @@ button:disabled { cursor: wait; opacity: .6; }
   .heading-decoration { display: none; }
   .workspace-grid { display: flex; flex-direction: column; gap: 16px; }
   .notes-panel { min-height: 0; padding: 21px 17px; }
-  .mobile-new { display: grid; background: #17191a; color: #fff; border-color: #17191a; }
+  .icon-button.mobile-new { display: grid; background: #17191a; color: #fff; border-color: #17191a; }
   .notes-list { max-height: 280px; }
   .empty-list { min-height: 160px; }
   .editor-panel { min-height: 0; padding: 24px 21px; }
