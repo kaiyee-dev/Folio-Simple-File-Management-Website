@@ -2,9 +2,9 @@
 
 A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
 
-The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, halftone lettering, generous spacing, fine rules, and a work-gallery rhythm. The navigation contracts into a liquid pill on scroll; staged reveals, pixel drift, and note hover feedback carry that motion language into the workspace. Motion respects the browser's reduced-motion preference.
+The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, fine rules, and a work-gallery rhythm. The navigation contracts into a liquid pill on scroll; staged reveals, pixel drift, and note hover feedback carry that motion language into the workspace. Motion respects the browser's reduced-motion preference.
 
-The Folio heat-map wordmark and per-note signature pad are Vue ports inspired by [Bencho components](https://bencho.dev/licence) (MIT). The day–night switch and animated delete dialog are Vue ports of [Lucian #447](https://lucianlabs.dev/uxui-prompt/#447) and [Lucian #436](https://lucianlabs.dev/uxui-prompt/#436) (MIT). Their license comments remain in the component files. No React or `lucide-react` dependency is needed in this Vue app. Signatures are saved in the current browser's local storage, keyed to a note; they do not sync with the server or other devices.
+The Folio heat-map wordmark (used in both the header and hero) and per-note signature pad are Vue ports inspired by [Bencho components](https://bencho.dev/licence) (MIT). The heat-map word rests in soft grey and reveals a silver field near the pointer. The day–night switch and animated delete dialog are Vue ports of [Lucian #447](https://lucianlabs.dev/uxui-prompt/#447) and [Lucian #436](https://lucianlabs.dev/uxui-prompt/#436) (MIT). Their license comments remain in the component files. No React or `lucide-react` dependency is needed in this Vue app. Signatures are saved in the current browser's local storage, keyed to a note; they do not sync with the server or other devices.
 
 ## Run locally
 

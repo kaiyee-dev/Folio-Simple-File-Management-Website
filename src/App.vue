@@ -284,7 +284,7 @@ onUnmounted(() => {
 <template>
   <div class="site-shell" :class="{ 'motion-ready': motionReady }" @keydown="onShortcut">
     <header class="site-header" :class="{ 'is-scrolled': isScrolled }">
-      <a class="brand-pill" href="#top" aria-label="Folio"><span class="brand-symbol">✳</span><strong>FOLIO</strong><span class="brand-indicator"></span></a>
+      <a class="brand-pill" href="#top" aria-label="Folio"><HeatMap compact /><span class="brand-indicator"></span></a>
       <nav class="header-actions" :aria-label="t('navWorkspace')">
         <button class="header-link" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
         <DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" />

@@ -3,91 +3,120 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 /* ══ Heat word ════════════════════════════════════════════
-   The word is drawn to a grey field. The hand adds a soft round
-   of heat; the field is then mapped to the site's silver scale.
-   Keeping the field separate lets close strokes pool together. */
-const W = 600, H = 170
+   A soft grey word at rest. The hand cools its blurred field,
+   opening silver rings where nearby strokes melt together.
+   Vue port of Bencho's field → palette method. */
+defineProps({ compact: Boolean })
+const W = 600, H = 170, word = 'Folio'
 const shown = ref(null)
-let base, field, frame = 0, mounted = true
-let pointer = { x: W / 2, y: H / 2, power: 0, target: 0 }
+let base, work, raf = 0, mounted = true
+const hand = { x: W/2, y: H/2, tx: W/2, ty: H/2, power: 0, want: 0 }
+const clamp = (v,a,b) => Math.min(b, Math.max(a,v))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const silverStops = [[0,190],[.2,210],[.45,235],[.7,155],[1,75]]
+function silverTone(value) {
+  const u=clamp(value/255,0,1)
+  let i=0
+  while(i<silverStops.length-2 && u>silverStops[i+1][0]) i++
+  const [start,a]=silverStops[i], [end,b]=silverStops[i+1]
+  const t=clamp((u-start)/(end-start),0,1)
+  return a+(b-a)*t
+}
 
-/* The original uses a canvas shadow because shadowBlur works in Safari
-   where ctx.filter may not. The same off-canvas shadow is used here. */
-function buildField() {
-  base = document.createElement('canvas')
-  base.width = W; base.height = H
-  const g = base.getContext('2d', { willReadFrequently:true })
-  g.clearRect(0, 0, W, H)
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  g.font = '800 137px Manrope, Arial, sans-serif'
-  g.shadowColor = '#fff'; g.shadowBlur = 10; g.shadowOffsetX = -W * 3
-  g.fillStyle = '#fff'; g.fillText('FOLIO', W / 2 + W * 3, H / 2 + 8, W - 20)
-  g.shadowBlur = 0; g.shadowOffsetX = 0
-  g.fillText('FOLIO', W / 2, H / 2 + 8, W - 20)
-  field = g.getImageData(0, 0, W, H).data
+/* The blur is a shadow: ctx.filter is not in every Safari.
+   Draw off canvas and throw only the blurred shadow back. */
+function build() {
+  base = document.createElement('canvas'); base.width=W; base.height=H
+  work = document.createElement('canvas'); work.width=W; work.height=H
+  const g=base.getContext('2d'), off=W*3
+  g.fillStyle='#000'; g.fillRect(0,0,W,H)
+  g.shadowColor='#fff'; g.shadowBlur=12; g.shadowOffsetX=off
+  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'
+  let size=150
+  g.font=`800 ${size}px Manrope, system-ui, sans-serif`
+  size=Math.min(size,size*(W*.88)/g.measureText(word).width)
+  g.font=`800 ${size}px Manrope, system-ui, sans-serif`
+  g.fillText(word,W/2-off,H/2+size*.04)
+  g.fillText(word,W/2-off,H/2+size*.04)
+  g.shadowColor='transparent'; g.shadowBlur=0; g.shadowOffsetX=0
+  g.globalAlpha=.46; g.fillText(word,W/2,H/2+size*.04)
+  g.globalAlpha=1
   paint()
 }
+
+/* The cursor cools the field by multiplication. Outside its soft
+   disc the word stays grey; inside it a silver rim and dark core
+   emerge from one shared brightness field. */
 function paint() {
-  const canvas = shown.value
-  if (!canvas || !field) return
-  const g = canvas.getContext('2d')
-  const image = g.createImageData(W, H)
-  const out = image.data
-  const dark = document.documentElement.dataset.theme === 'dark'
-  const rest = dark ? 200 : 75
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4
-    const a = field[i + 3]
-    if (a < 28) continue
-    const distance = Math.hypot(x - pointer.x, y - pointer.y)
-    const heat = pointer.power * Math.max(0, 1 - distance / 145) ** 2
-    /* Small quantized squares keep the pixel edge visible as the
-       field melts; the core stays readable in both themes. */
-    const tone = Math.max(0, Math.min(255, rest + (dark ? 55 : -55) * heat))
-    const dot = (x % 7 - 3) ** 2 + (y % 7 - 3) ** 2 < (heat > .1 ? 11 : 8)
-    out[i] = tone; out[i + 1] = tone; out[i + 2] = tone
-    out[i + 3] = dot ? Math.min(255, a * (0.75 + heat * 0.25)) : 0
+  if (!shown.value || !base || !work) return
+  const g=work.getContext('2d',{willReadFrequently:true})
+  g.globalCompositeOperation='source-over'; g.drawImage(base,0,0)
+  if (hand.power>.002) {
+    const rad=165, amt=hand.power*.73
+    const cool=g.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,rad)
+    const v=k=>Math.round(255*(1-amt*k))
+    cool.addColorStop(0,`rgb(${v(1)},${v(1)},${v(1)})`)
+    cool.addColorStop(.5,`rgb(${v(.55)},${v(.55)},${v(.55)})`)
+    cool.addColorStop(1,'#fff')
+    g.globalCompositeOperation='multiply'; g.fillStyle=cool; g.fillRect(0,0,W,H)
+    g.globalCompositeOperation='source-over'
   }
-  g.putImageData(image, 0, 0)
+  const src=g.getImageData(0,0,W,H).data
+  const target=shown.value.getContext('2d'), image=target.createImageData(W,H), out=image.data
+  for (let y=0,i=0;y<H;y++) for (let x=0;x<W;x++,i+=4) {
+    const f=src[i], alpha=255*clamp((f-55)/60,0,1)
+    if (!alpha) continue
+    const d=Math.hypot(x-hand.x,y-hand.y)/180, t=clamp(1-d,0,1)
+    const mix=hand.power*t*t*(3-2*t)
+    /* A silver palette keeps the monochrome brief while retaining
+       the original's light rim, bright band and dark centre. */
+    const silver=silverTone(f)
+    out[i]=150*(1-mix)+silver*mix
+    out[i+1]=150*(1-mix)+(silver+2)*mix
+    out[i+2]=154*(1-mix)+(silver+4)*mix
+    out[i+3]=alpha*(1-mix)+255*clamp((f-34)/26,0,1)*mix
+  }
+  target.putImageData(image,0,0)
 }
+
+/* The loop runs only while the hand or heat is moving. */
 function run() {
-  if (frame || reduced()) return
-  const step = () => {
-    pointer.power += (pointer.target - pointer.power) * .16
+  if (raf || reduced()) return
+  const step=()=>{
+    hand.x+=(hand.tx-hand.x)*.18; hand.y+=(hand.ty-hand.y)*.18
+    hand.power+=(hand.want-hand.power)*.13
     paint()
-    if (Math.abs(pointer.target - pointer.power) > .008 && mounted) frame = requestAnimationFrame(step)
-    else frame = 0
+    const still=Math.abs(hand.want-hand.power)<.005 && Math.abs(hand.tx-hand.x)<.3 && Math.abs(hand.ty-hand.y)<.3
+    raf=still || !mounted?0:requestAnimationFrame(step)
   }
-  frame = requestAnimationFrame(step)
+  raf=requestAnimationFrame(step)
 }
-function move(event) {
-  const box = shown.value.getBoundingClientRect()
-  pointer.x = (event.clientX - box.left) * W / box.width
-  pointer.y = (event.clientY - box.top) * H / box.height
-  pointer.target = 1
-  run()
+function aim(event) {
+  const box=shown.value.getBoundingClientRect()
+  hand.tx=clamp((event.clientX-box.left)*W/box.width,0,W)
+  hand.ty=clamp((event.clientY-box.top)*H/box.height,0,H)
+  hand.want=1; run()
 }
-function leave() { pointer.target = 0; run() }
-onMounted(async () => {
-  shown.value.width = W; shown.value.height = H
-  try { await document.fonts.load('800 137px Manrope') } catch { /* fallback remains a word */ }
-  if (mounted) buildField()
+function leave(){hand.want=0;run()}
+onMounted(async()=>{
+  shown.value.width=W; shown.value.height=H
+  try { await document.fonts.load('800 150px Manrope') } catch { /* Fallback remains a word. */ }
+  if(mounted) build()
 })
-onUnmounted(() => { mounted = false; if (frame) cancelAnimationFrame(frame) })
+onUnmounted(()=>{mounted=false;if(raf)cancelAnimationFrame(raf)})
 </script>
 
 <template>
-  <div class="heat-map" @pointerenter="move" @pointermove="move" @pointerleave="leave">
-    <canvas ref="shown" class="heat-canvas" aria-hidden="true"></canvas>
-    <span class="heat-fallback" aria-hidden="true">FOLIO</span>
-  </div>
+  <span class="heat-map" :class="{'heat-compact':compact}" aria-hidden="true" @pointerenter="aim" @pointermove="aim" @pointerleave="leave">
+    <canvas ref="shown" class="heat-canvas"></canvas><span class="heat-fallback">Folio</span>
+  </span>
 </template>
 
 <style scoped>
-.heat-map{position:relative;width:100%;max-width:100%;aspect-ratio:600/170;user-select:none;overflow:hidden}
+.heat-map{position:relative;display:block;width:100%;max-width:100%;aspect-ratio:600/170;overflow:hidden;user-select:none}
 .heat-canvas{position:relative;z-index:1;display:block;width:100%;height:100%}
-.heat-fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:800 clamp(55px,18vw,160px)/1 Manrope,sans-serif;letter-spacing:-.1em}
+.heat-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#96969a;font:800 clamp(48px,15vw,150px)/1 Manrope,sans-serif;letter-spacing:-.07em}
 .heat-canvas:not([width]){opacity:0}.heat-canvas[width]+.heat-fallback{opacity:0}
+.heat-compact{width:72px;flex:none}.heat-compact .heat-fallback{font-size:16px}
 @media(prefers-reduced-motion:reduce){.heat-map{pointer-events:none}}
 </style>
