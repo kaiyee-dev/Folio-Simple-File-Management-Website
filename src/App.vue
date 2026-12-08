@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 const copy = {
   en: {
@@ -98,6 +98,41 @@ const loading = ref(true)
 const saving = ref(false)
 const showDelete = ref(false)
 const view = ref('all')
+const isScrolled = ref(false)
+const motionReady = ref(false)
+let revealObserver
+let scrollFrame = 0
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function updateScrollState() {
+  if (scrollFrame) return
+  scrollFrame = window.requestAnimationFrame(() => {
+    const y = window.scrollY
+    isScrolled.value = y > 48
+    if (!prefersReducedMotion()) {
+      const hero = document.querySelector('.hero')
+      if (hero) hero.style.setProperty('--scroll-progress', Math.min(y / Math.max(hero.offsetHeight, 1), 1).toFixed(3))
+    }
+    scrollFrame = 0
+  })
+}
+
+function startMotion() {
+  if (!prefersReducedMotion() && 'IntersectionObserver' in window) {
+    revealObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('is-visible')
+        revealObserver.unobserve(entry.target)
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -35px 0px' })
+    document.querySelectorAll('[data-reveal]').forEach(element => revealObserver.observe(element))
+    motionReady.value = true
+  }
+  updateScrollState()
+  window.addEventListener('scroll', updateScrollState, { passive: true })
+}
 
 const selected = computed(() => notes.value.find(note => note.id === selectedId.value))
 const isDirty = computed(() => selected.value
@@ -161,7 +196,7 @@ function selectNote(note) {
   content.value = note.content
   status.value = ''
   error.value = ''
-  if (window.innerWidth < 800) nextTick(() => document.getElementById('editor')?.scrollIntoView({ behavior: 'smooth' }))
+  if (window.innerWidth < 800) nextTick(() => document.getElementById('editor')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }))
 }
 
 async function saveNote() {
@@ -220,13 +255,18 @@ function onShortcut(event) {
   if (event.key === 'Escape') showDelete.value = false
 }
 
-function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' }) }
-onMounted(loadNotes)
+function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }) }
+onMounted(() => { loadNotes(); startMotion() })
+onUnmounted(() => {
+  revealObserver?.disconnect()
+  window.removeEventListener('scroll', updateScrollState)
+  if (scrollFrame) window.cancelAnimationFrame(scrollFrame)
+})
 </script>
 
 <template>
-  <div class="site-shell" @keydown="onShortcut">
-    <header class="site-header">
+  <div class="site-shell" :class="{ 'motion-ready': motionReady }" @keydown="onShortcut">
+    <header class="site-header" :class="{ 'is-scrolled': isScrolled }">
       <a class="brand-pill" href="#top" aria-label="Folio"><span class="brand-symbol">✳</span><strong>FOLIO</strong><span class="brand-indicator"></span></a>
       <nav class="header-actions" :aria-label="t('navWorkspace')">
         <button class="header-link" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
@@ -237,21 +277,21 @@ onMounted(loadNotes)
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
-        <div class="hero-topline"><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
+        <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
         <div class="halftone-wordmark" aria-hidden="true">FOLIO</div>
-        <div class="hero-bottom">
+        <div class="hero-bottom" data-reveal>
           <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
           <p>{{ t('heroAside') }}</p>
         </div>
-        <div class="hero-foot"><button type="button" @click="scrollToWorkspace">{{ t('heroScroll') }}</button><span>{{ t('heroMeta') }}</span></div>
+        <div class="hero-foot" data-reveal><button type="button" @click="scrollToWorkspace">{{ t('heroScroll') }}</button><span>{{ t('heroMeta') }}</span></div>
         <div class="halftone-edge" aria-hidden="true"></div>
       </section>
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
-        <div class="section-topline"><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro"><h2 id="workspace-heading">{{ t('notesHeading') }} <sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
+        <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading">{{ t('notesHeading') }} <sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
         <div class="workspace-layout">
-          <section class="library" :aria-label="t('allNotes')">
+          <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
               <div class="view-tabs" role="group" :aria-label="t('navWorkspace')">
                 <button type="button" :class="{ active: view === 'all' }" :aria-pressed="view === 'all'" @click="view = 'all'">{{ t('allNotes') }} <span>{{ noteCount }}</span></button>
@@ -263,11 +303,11 @@ onMounted(loadNotes)
             <div v-if="loading" class="library-empty" role="status">{{ t('loading') }}</div>
             <div v-else-if="loadError" class="library-empty" role="alert">{{ t('loadFailed') }} <button type="button" @click="loadNotes">{{ t('retry') }}</button></div>
             <div v-else-if="!filteredNotes.length" class="library-empty"><span class="empty-asterisk" aria-hidden="true">✳</span><strong>{{ t(search ? 'noMatches' : 'empty') }}</strong><p>{{ t(search ? 'noMatchesHint' : 'emptyHint') }}</p></div>
-            <div v-else class="note-list"><button v-for="(note, index) in filteredNotes" :key="note.id" class="note-row" :class="{ selected: selectedId === note.id }" type="button" @click="selectNote(note)"><span class="row-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="row-body"><strong>{{ note.title }}</strong><span>{{ note.content || t('noContent') }}</span><small>{{ formatDate(note.updatedAt) }}</small></span><span class="row-arrow" aria-hidden="true">✳</span></button></div>
+            <TransitionGroup v-else name="note" tag="div" class="note-list"><button v-for="(note, index) in filteredNotes" :key="note.id" class="note-row" :class="{ selected: selectedId === note.id }" type="button" @click="selectNote(note)"><span class="row-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="row-body"><strong>{{ note.title }}</strong><span>{{ note.content || t('noContent') }}</span><small>{{ formatDate(note.updatedAt) }}</small></span><span class="row-arrow" aria-hidden="true">✳</span></button></TransitionGroup>
             <div class="library-foot"><span>{{ t('archiveLabel') }}</span><span>{{ noteCount }} / ∞</span></div>
           </section>
 
-          <section id="editor" class="editor" :aria-label="t('editorIndex')">
+          <section id="editor" class="editor" :aria-label="t('editorIndex')" data-reveal>
             <div class="editor-topline"><span>{{ t('editorIndex') }}</span><span>{{ selected ? `N° ${String(selected.id).padStart(3, '0')}` : 'N° —' }}</span></div>
             <div class="editor-heading"><div><h3>{{ t(selected ? 'editingNote' : 'createHeading') }}</h3><p>{{ t('editorHint') }}</p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
             <form @submit.prevent="saveNote"><label for="note-title">{{ t('titleLabel') }}</label><input id="note-title" v-model="title" type="text" maxlength="120" :placeholder="t('titlePlaceholder')" required /><label for="note-content">{{ t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')"></textarea><div class="editor-form-foot"><span>{{ language === 'zh' ? `${characterCount} 字` : `${wordCount} ${t(wordCount === 1 ? 'word' : 'words')}` }} <span class="foot-separator">/</span> {{ content.length }} {{ t('characters') }}</span><button class="save-button" type="submit" :disabled="saving">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
