@@ -91,7 +91,7 @@ watch(language, value => {
 }, { immediate: true })
 watch(theme, value => {
   document.documentElement.dataset.theme = value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#0e0e0e' : '#e7eaec')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#0e0e0e' : '#dce1e5')
   try { localStorage.setItem('folio-theme', value) } catch { /* Preferences remain usable this visit. */ }
 }, { immediate: true })
 
@@ -297,16 +297,16 @@ onUnmounted(() => {
         <button type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
       </nav>
       <div class="header-actions">
-        <div class="desktop-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button></div>
+        <div class="desktop-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'"><span class="language-orbit" aria-hidden="true">◎</span>{{ language === 'en' ? 'EN' : '中文' }}</button></div>
         <button class="nav-primary" type="button" @click="createFromNav">{{ t('newNote') }} <span aria-hidden="true">＋</span></button>
-        <nav class="mobile-preferences" :aria-label="t('navWorkspace')"><button class="mobile-workspace" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }}</button></nav>
+        <nav class="mobile-preferences" :aria-label="t('navWorkspace')"><button class="mobile-workspace" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'"><span class="language-orbit" aria-hidden="true">◎</span>{{ language === 'en' ? 'EN' : '中文' }}</button></nav>
       </div>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
-        <HeatMap class="hero-heat" />
+        <div class="hero-mark"><span class="hero-mark-index" aria-hidden="true">F / 01</span><HeatMap class="hero-heat" /><span class="hero-mark-orbit" aria-hidden="true">✳</span><span class="hero-mark-caption" aria-hidden="true">FOLIO · {{ t('heroEdition') }}</span></div>
         <div class="hero-bottom" data-reveal>
           <h1 id="hero-heading"><ScrollLight :segments="[{ text: t('heroLineOne') }]" /><br /><em><ScrollLight :segments="[{ text: t('heroLineTwo') }]" /></em></h1>
           <p><ScrollLight :segments="[{ text: t('heroAside') }]" /></p>
@@ -317,7 +317,7 @@ onUnmounted(() => {
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight :segments="[{ text: t('notesHeadingLead') }, { text: t('notesHeadingAccent'), accent: true }]" /> <sup>{{ noteCount }}</sup></h2><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight :segments="[{ text: t('notesHeading') }]" /> <sup>{{ noteCount }}</sup></h2><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
