@@ -49,13 +49,14 @@ async function start() {
     recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
     recorder.onstop = async () => {
       const blob = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type || 'audio/webm' })
-      cleanup(); phase.value = 'idle'; emit('recording', false)
-      if (blob.size < 100) return
+      cleanup(); phase.value = 'processing'
+      if (blob.size < 100) { phase.value = 'idle'; emit('recording', false); return }
       try {
         const data = await blobData(blob)
         if (data.length > 750000) throw new Error(label('Recording is too large. Keep it under 30 seconds.', '录音过大，请控制在 30 秒内。'))
         emit('update:modelValue', data)
       } catch (err) { error.value = err.message }
+      finally { phase.value = 'idle'; emit('recording', false) }
     }
     recorder.start(250); started = performance.now(); phase.value = 'rec'; emit('recording', true)
     timer = setInterval(() => {
@@ -105,7 +106,7 @@ onUnmounted(() => { if (recorder?.state === 'recording') { recorder.onstop = nul
     <div class="voice-pill" :class="{ recording: phase === 'rec', clipped: hasClip }">
       <template v-if="phase === 'rec'"><span class="voice-dot" aria-hidden="true"></span><span class="voice-time">{{ fmt(elapsed) }}</span><div class="voice-wave" aria-hidden="true"><i v-for="(level, i) in bars" :key="i" :style="{ height: `${4 + level * 28}px` }"></i></div><button type="button" @click="stop">{{ label('Stop', '停止') }}</button></template>
       <template v-else-if="hasClip"><button type="button" class="voice-play" :aria-label="playing ? label('Pause recording', '暂停录音') : label('Play recording', '播放录音')" @click="togglePlay">{{ playing ? 'Ⅱ' : '▶' }}</button><button type="button" class="voice-wave voice-scrub" :aria-label="label('Seek recording', '调整播放位置')" @click="seek"><i v-for="(level, i) in bars" :key="i" :style="{ height: `${4 + level * 28}px`, opacity: progress * 28 >= i ? 1 : .35 }"></i></button><span class="voice-time">{{ fmt(duration * 1000) }}</span><button type="button" class="voice-discard" :aria-label="label('Discard recording', '删除录音')" @click="discard">×</button></template>
-      <button v-else type="button" class="voice-start" :disabled="phase === 'asking'" @click="start"><span aria-hidden="true">●</span>{{ phase === 'asking' ? label('Allow microphone…', '等待麦克风…') : label('Record voice', '录制语音') }}</button>
+      <button v-else type="button" class="voice-start" :disabled="phase === 'asking' || phase === 'processing'" @click="start"><span aria-hidden="true">●</span>{{ phase === 'asking' ? label('Allow microphone…', '等待麦克风…') : phase === 'processing' ? label('Preparing audio…', '正在处理录音…') : label('Record voice', '录制语音') }}</button>
     </div>
     <audio ref="audio" :src="modelValue || undefined" preload="metadata" @loadedmetadata="duration = $event.target.duration || 0" @timeupdate="progress = $event.target.duration ? $event.target.currentTime / $event.target.duration : 0" @play="playing = true" @pause="playing = false" @ended="playing = false"></audio>
     <p class="voice-hint">{{ phase === 'rec' ? label('Recording real audio · maximum 30 seconds', '正在录制真实语音 · 最长 30 秒') : label('Saved with this file when you press Save.', '点击保存后，语音会随文件保存。') }}</p>

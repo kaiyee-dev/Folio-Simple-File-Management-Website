@@ -21,7 +21,7 @@ function draw() {
 }
 function tick() {
   if (!seen || document.hidden) { raf = 0; return }
-  if (reduced()) { state.x = state.tx; state.y = state.ty }
+  if (reduced()) { state.x = state.tx; state.y = state.ty; draw(); raf = 0; return }
   else { state.vx += (state.tx - state.x) * .06 - state.vx * .22; state.vy += (state.ty - state.y) * .06 - state.vy * .22; state.x += state.vx; state.y += state.vy }
   draw(); raf = requestAnimationFrame(tick)
 }
@@ -30,10 +30,11 @@ function aim(event) {
   if (!frame || !r || event.clientX < frame.left || event.clientX > frame.right || event.clientY < frame.top || event.clientY > frame.bottom) { state.tx = state.ty = 0; return }
   const dx = event.clientX - (r.left + r.width / 2), dy = event.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, far = Math.min(.85, Math.tanh(d / Math.max(60, frame.width * .28)) * .9)
   state.tx = dx / d * far; state.ty = dy / d * far
+  if (reduced()) draw()
 }
 function poke() { const list = lines[props.language] || lines.en; bubble.value = list[Math.floor(Math.random() * list.length)]; clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => bubble.value = '', 1800) }
 let io
-onMounted(() => { window.addEventListener('pointermove', aim, { passive: true }); io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(tick) }); io.observe(box.value); blinkTimer = setInterval(() => { state.lid = .08; setTimeout(() => state.lid = 1, 160) }, 3000); raf = requestAnimationFrame(tick) })
+onMounted(() => { window.addEventListener('pointermove', aim, { passive: true }); io = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(tick) }); io.observe(box.value); if (!reduced()) blinkTimer = setInterval(() => { state.lid = .08; setTimeout(() => state.lid = 1, 160) }, 3000); raf = requestAnimationFrame(tick) })
 onUnmounted(() => { window.removeEventListener('pointermove', aim); io?.disconnect(); cancelAnimationFrame(raf); clearInterval(blinkTimer); clearTimeout(bubbleTimer) })
 </script>
 <template><div ref="box" class="eye-tracker"><button type="button" :aria-label="language === 'zh' ? '和小方格打招呼' : 'Say hello to the square'" @click="poke"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="eye-body" d="M30 6 H70 A24 24 0 0 1 94 30 V70 A24 24 0 0 1 70 94 H30 A24 24 0 0 1 6 70 V30 A24 24 0 0 1 30 6 Z"/><rect v-for="(eye, i) in eyes" :key="i" class="eye-eye" :x="eye.x-eye.w/2" :y="eye.y-eye.h/2" :width="eye.w" :height="eye.h" :rx="Math.min(4.5,eye.w/2,eye.h/2)"/></svg></button><span v-if="bubble" class="eye-bubble" role="status">{{ bubble }}</span></div></template>
