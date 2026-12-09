@@ -7,6 +7,7 @@ import worker from '../worker/handler.js'
 test('hosted Worker adapter supports the same CRUD contract', async () => {
   const db = new DatabaseSync(':memory:')
   db.exec(readFileSync(new URL('../drizzle/0000_notes.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../drizzle/0001_folio_formats.sql', import.meta.url), 'utf8'))
   const DB = {
     prepare(sql) {
       const statement = db.prepare(sql)
@@ -36,7 +37,17 @@ test('hosted Worker adapter supports the same CRUD contract', async () => {
     assert.equal(created.status, 201)
     const id = created.body.id
     assert.equal((await request(`/api/notes/${id}`)).body.title, 'Hosted')
+    assert.equal((await request(`/api/notes/${id}/open`, { method: 'POST' })).body.openCount, 1)
     assert.equal((await request(`/api/notes/${id}`, json('PUT', { title: 'Edited', content: 'Updated' }))).body.content, 'Updated')
+    assert.equal((await request(`/api/notes/${id}`)).body.editCount, 1)
+    const audio = 'data:audio/webm;codecs=opus;base64,AAAA'
+    const board = await request('/api/notes', json('POST', { title: 'Ideas', content: '["A"]', kind: 'board', audioData: audio }))
+    assert.equal(board.status, 201)
+    assert.equal(board.body.audioData, audio)
+    assert.equal(board.body.kind, 'board')
+    const listedBoard = (await request('/api/notes')).body.find(note => note.id === board.body.id)
+    assert.equal(listedBoard.hasAudio, 1)
+    assert.equal('audioData' in listedBoard, false)
     assert.equal((await request('/api/notes', json('POST', { title: ' ', content: '' }))).status, 400)
     assert.equal((await request(`/api/notes/${id}`, { method: 'DELETE' })).status, 204)
     assert.equal((await request(`/api/notes/${id}`)).status, 404)

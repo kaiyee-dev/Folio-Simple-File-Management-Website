@@ -2,17 +2,16 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
 const canvas = ref(null)
-let resizeObserver, themeObserver, frame = 0
+let resizeObserver, themeObserver, intersectionObserver, frame = 0, visible = true, last = 0
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function draw() {
-  frame = 0
   if (!canvas.value) return
   const width = canvas.value.clientWidth
   const height = canvas.value.clientHeight
   const context = canvas.value.getContext('2d')
   const dark = document.documentElement.dataset.theme === 'dark'
-  const phase = reduced() ? 0 : scrollY * .0018
+  const phase = reduced() ? 0 : scrollY * .002 + performance.now() * .00035
   const gap = width < 700 ? 15 : 19
   context.clearRect(0, 0, width, height)
   for (let y = gap; y < height - gap; y += gap) {
@@ -31,7 +30,13 @@ function draw() {
     }
   }
 }
-function schedule() { if (!frame) frame = requestAnimationFrame(draw) }
+function loop(now) {
+  frame = 0
+  if (!visible || document.hidden) return
+  if (now-last > 32 || reduced()) { draw(); last = now }
+  if (!reduced()) frame = requestAnimationFrame(loop)
+}
+function schedule() { if (!frame) frame = requestAnimationFrame(loop) }
 function resize() {
   if (!canvas.value) return
   const ratio = Math.min(devicePixelRatio || 1, 2)
@@ -45,12 +50,17 @@ onMounted(() => {
   resizeObserver.observe(canvas.value)
   themeObserver = new MutationObserver(schedule)
   themeObserver.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] })
+  intersectionObserver = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) schedule() })
+  intersectionObserver.observe(canvas.value)
   addEventListener('scroll', schedule, { passive:true })
+  document.addEventListener('visibilitychange', schedule)
 })
 onUnmounted(() => {
   resizeObserver?.disconnect()
   themeObserver?.disconnect()
+  intersectionObserver?.disconnect()
   removeEventListener('scroll', schedule)
+  document.removeEventListener('visibilitychange', schedule)
   cancelAnimationFrame(frame)
 })
 </script>

@@ -1,12 +1,12 @@
 # Folio Notes
 
-A responsive note manager built with Vue 3, Express 5, and SQLite. Notes have a title and content and can be created, searched, edited, and deleted with confirmation. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
+A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. Record real microphone audio and save it with a file. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
 
-The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, fine rules, and a work-gallery rhythm. The hero places the Folio mark over a responsive dot field; the workspace heading uses a silver chrome treatment while retaining progressive scroll lighting. The navigation contracts into a liquid pill on scroll; staged reveals, large particles that move only with scrolling, and note hover feedback carry that motion language into the workspace. A full-width closing section contains a create-note action and the creator's email and GitHub link, followed by a pixel transition and oversized Folio footer. Motion respects the browser's reduced-motion preference.
+The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, fine rules, and a work-gallery rhythm. The Folio mark sits over an oscillating dot field; its heat effect renders at the displayed size for a smoother desktop result. The workspace heading has a silver chrome treatment and scroll lighting. A cursor-reveal sentence and a small eye-tracking square add discovery. The footer uses a matching circular dot transition. Motion respects the browser's reduced-motion preference.
 
 The compact floating navigation uses the layout rhythm of [Kage's Clarity navigation reference](https://kage.design/component/clarity-navigation). Its transparent resting state and faint glass surface on scroll take cues from [cries.dev](https://www.cries.dev/), while keeping Folio's own brand, note links, and create action. On narrow screens, a compact single-row navigation keeps the theme, language, and create controls visible; the workspace link also appears when room permits.
 
-The Folio heat-map wordmark (used in both the header and hero) is a Vue port inspired by a [Bencho component](https://bencho.dev/licence) (MIT). It rests in soft grey and reveals a silver field near the pointer. The day–night switch and animated delete dialog are Vue ports of [Lucian #447](https://lucianlabs.dev/uxui-prompt/#447) and [Lucian #436](https://lucianlabs.dev/uxui-prompt/#436) (MIT). Their license comments remain in the component files. No React or `lucide-react` dependency is needed in this Vue app.
+The heat wordmark, create menu, eye tracker, and voice UI are Vue ports of supplied [Bencho components](https://bencho.dev/licence) (MIT). The voice example was only a visual concept, so this implementation uses `getUserMedia`, `MediaRecorder`, real amplitude samples, and persistent audio. The day–night switch, animated delete dialog, histogram, and cursor reveal are Vue ports of [Lucian examples](https://lucianlabs.dev/uxui-prompt/) (MIT). Their license comments remain in the component files. The project uses Vue, so React-only dependencies from the examples are not installed.
 
 ## GitHub sync
 
@@ -45,12 +45,13 @@ Open `http://localhost:3000`. Notes are stored at `data/notes.sqlite` by default
 | --- | --- | --- |
 | GET | `/api/notes` | List notes, newest updated first |
 | GET | `/api/notes/:id` | Get a note |
+| POST | `/api/notes/:id/open` | Record a file open and return the updated file |
 | POST | `/api/notes` | Create a note |
 | PUT | `/api/notes/:id` | Update a note |
 | DELETE | `/api/notes/:id` | Delete a note |
 | GET | `/api/health` | Health check |
 
-POST and PUT accept JSON with `title` and `content` strings. The title is required and limited to 120 characters; content is limited to 20,000 characters. Errors return JSON with an `error` message.
+POST and PUT accept JSON with `title` and `content` strings, `kind` (`document`, `board`, `folder`, `spreadsheet`), optional `folderId`, and optional `audioData` as an audio data URL. The title is required and limited to 120 characters; content is limited to 20,000 characters; encoded audio is limited to 750,000 characters. Boards store a JSON card list, and spreadsheets store a JSON cell grid in `content`. The API returns persistent `openCount` and `editCount`; the histogram groups those real counts per file. Deleting a folder moves its children to the root. Errors return JSON with an `error` message.
 
 ## Tests
 
@@ -59,7 +60,7 @@ pnpm test
 pnpm build
 ```
 
-The tests exercise Express CRUD and validation, file-backed SQLite persistence, and the hosted Worker's matching CRUD contract. The UI is also checked in the published browser at narrow and wide widths.
+The tests exercise Express CRUD and validation, file-backed SQLite persistence, and the hosted Worker's matching CRUD contract. Microphone recording requires a secure origin (HTTPS or localhost) and permission from the browser. The app supports clips up to 30 seconds; recording is saved when the file itself is saved.
 
 ## Docker and deployment
 
@@ -70,16 +71,14 @@ docker run -p 3000:3000 -v folio-data:/app/data folio-notes
 
 For Railway or another container host, deploy the Dockerfile and attach a persistent volume at `/app/data`. The app listens on `PORT` and stores the database at `/app/data/notes.sqlite` in the image. A writable persistent volume is necessary for notes to survive redeployments.
 
-The published Sites build uses the same Vue interface and REST endpoints with Cloudflare D1, a hosted SQLite database. `worker/handler.js` is its API adapter; the local and Docker setup use Express with a SQLite file. Sites cannot run the Express process, so the published deployment differs from the requested Express backend; use the Dockerfile on a Node host with persistent storage if the deployed stack must be Express. The hosted site currently has one shared note collection for its permitted visitors, so do not put private notes into a publicly shared deployment.
+The published Sites build uses the same Vue interface and REST endpoints with Cloudflare D1, a hosted SQLite database. `worker/handler.js` is its API adapter; the local and Docker setup use Express with a SQLite file. Sites cannot run the Express process, so the published deployment differs from the requested Express backend; use the Dockerfile on a Node host with persistent storage if the deployed stack must be Express. The hosted site has one shared file collection for its permitted visitors.
 
 ## Development Process
 
-AI assisted with initial implementation ideas. I reviewed and adjusted the output before including it:
+AI assisted with implementation ideas. I reviewed and adjusted the output before including it:
 
-1. **Prompt:** “Adapt the editorial typography, halftone graphics, and open spacing to a responsive notes workspace.” **Output:** A large introductory section followed by a numbered note list and focused editor. **Modified and verified:** I wrote the layout in Vue and CSS, kept the note actions visible in the workspace, and checked desktop and mobile layouts. **Why:** The reference is a portfolio, so its visual rhythm needed to serve note creation and editing.
-2. **Prompt:** “Sketch REST endpoints for note CRUD using Express and SQLite.” **Output:** Route structure for list, detail, create, update, and delete. **Modified and verified:** I added strict ID and input validation, parameterized SQL, consistent errors, and an in-memory API test. **Why:** These checks prevent malformed input from reaching the database and make failures clear to users.
-3. **Prompt:** “Suggest a safe delete interaction for a note app.” **Output:** A confirmation dialog with cancel and delete actions. **Modified and verified:** I wired it to the DELETE endpoint and confirmed the list updates only after a successful response. **Why:** Deleting a note is irreversible and should require a deliberate choice.
-4. **Prompt:** “Reference CNSL404's scroll and interaction effects for the notes page.” **Output:** A plan for a compacting navigation bar, staged entrance, halftone motion, and list transitions. **Modified and verified:** I implemented the effects with CSS, canvas, and IntersectionObserver, made the large particles respond to scrolling without continuous animation, and checked both desktop and mobile sizes. **Why:** Motion should guide the eye without slowing down note editing.
-5. **Prompt:** “Port these supplied Bencho and Lucian interaction examples into the Vue notes app.” **Output:** Component structures for a heat-map word, animated trash lid, and sky toggle. **Modified and verified:** I mapped their colors to the existing theme where appropriate, kept the source license lines, removed React-only dependencies, and checked drawing, both themes, Escape, and mobile width. **Why:** The supplied examples targeted React or plain HTML and needed Vue state and actual note data.
+1. **Prompt:** “Adapt oversized typography and halftone motion to a responsive file workspace.” **Output:** An oversized introduction, dot field, silver heading, and portfolio-like closing. **Modified and verified:** I retained the note editor and list as the primary actions and rewrote the effects in Vue/CSS/canvas. **Why:** The portfolio reference's rhythm needed to support file management rather than copy its content.
+2. **Prompt:** “Port these supplied Bencho Voice note and Create menu examples into Folio.” **Output:** A liquid menu and a waveform recorder concept. **Modified and verified:** I kept the menu's four choices, connected them to actual document/board/folder/spreadsheet editors, and replaced the voice demo's simulated speech with `MediaRecorder` audio persisted in SQLite/D1. **Why:** The example explicitly did not record audio, while the requested feature must save a real clip.
+3. **Prompt:** “Use a rebinning histogram to show file activity.” **Output:** A 4/8/12-bin chart with a busiest-range label. **Modified and verified:** I removed its sample response times, added persistent open/edit counters to the API, and fed the chart those counts. **Why:** A dashboard should describe actual files and actions.
 
 The design uses custom CSS. It does not require Tailwind, Vuetify, Figma, or animation packages.

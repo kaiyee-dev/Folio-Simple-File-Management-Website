@@ -7,9 +7,10 @@ import { onMounted, onUnmounted, ref } from 'vue'
    opening silver rings where nearby strokes melt together.
    Vue port of Bencho's field → palette method. */
 defineProps({ compact: Boolean })
-const W = 600, H = 170, word = 'Folio'
+let W = 600, H = 170
+const word = 'Folio'
 const shown = ref(null)
-let base, work, raf = 0, mounted = true
+let base, work, raf = 0, mounted = true, resizeObserver
 const hand = { x: W/2, y: H/2, tx: W/2, ty: H/2, power: 0, want: 0 }
 const clamp = (v,a,b) => Math.min(b, Math.max(a,v))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -30,9 +31,10 @@ function build() {
   work = document.createElement('canvas'); work.width=W; work.height=H
   const g=base.getContext('2d'), off=W*3
   g.fillStyle='#000'; g.fillRect(0,0,W,H)
-  g.shadowColor='#fff'; g.shadowBlur=16; g.shadowOffsetX=off
+  const scale=H/170
+  g.shadowColor='#fff'; g.shadowBlur=16*scale; g.shadowOffsetX=off
   g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'
-  let size=165
+  let size=165*scale
   g.font=`800 ${size}px Manrope, system-ui, sans-serif`
   size=Math.min(size,size*(W*.94)/g.measureText(word).width)
   g.font=`800 ${size}px Manrope, system-ui, sans-serif`
@@ -52,7 +54,7 @@ function paint() {
   const g=work.getContext('2d',{willReadFrequently:true})
   g.globalCompositeOperation='source-over'; g.drawImage(base,0,0)
   if (hand.power>.002) {
-    const rad=190, amt=hand.power*.82
+    const rad=190*(H/170), amt=hand.power*.82
     const cool=g.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,rad)
     const v=k=>Math.round(255*(1-amt*k))
     cool.addColorStop(0,`rgb(${v(1)},${v(1)},${v(1)})`)
@@ -66,7 +68,7 @@ function paint() {
   for (let y=0,i=0;y<H;y++) for (let x=0;x<W;x++,i+=4) {
     const f=src[i], alpha=255*clamp((f-55)/60,0,1)
     if (!alpha) continue
-    const d=Math.hypot(x-hand.x,y-hand.y)/180, t=clamp(1-d,0,1)
+    const d=Math.hypot(x-hand.x,y-hand.y)/(180*(H/170)), t=clamp(1-d,0,1)
     const mix=hand.power*t*t*(3-2*t)
     /* A silver palette keeps the monochrome brief while retaining
        the original's light rim, bright band and dark centre. */
@@ -98,12 +100,20 @@ function aim(event) {
   hand.want=1; run()
 }
 function leave(){hand.want=0;run()}
+function resize(){
+  if(!shown.value)return
+  const box=shown.value.getBoundingClientRect()
+  const ratio=Math.min(window.devicePixelRatio||1,1.5)
+  W=Math.max(1,Math.round(box.width*ratio));H=Math.max(1,Math.round(box.height*ratio))
+  shown.value.width=W;shown.value.height=H
+  hand.x=hand.tx=W/2;hand.y=hand.ty=H/2
+  build()
+}
 onMounted(async()=>{
-  shown.value.width=W; shown.value.height=H
   try { await document.fonts.load('800 150px Manrope') } catch { /* Fallback remains a word. */ }
-  if(mounted) build()
+  if(mounted){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(shown.value);resize()}
 })
-onUnmounted(()=>{mounted=false;if(raf)cancelAnimationFrame(raf)})
+onUnmounted(()=>{mounted=false;resizeObserver?.disconnect();if(raf)cancelAnimationFrame(raf)})
 </script>
 
 <template>

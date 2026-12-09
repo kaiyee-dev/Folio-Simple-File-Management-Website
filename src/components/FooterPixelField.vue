@@ -13,19 +13,22 @@ function draw() {
   const context = canvas.value.getContext('2d')
   const silver = getComputedStyle(canvas.value.parentElement).backgroundColor
   context.clearRect(0, 0, width, 180)
-  for (let x = 0, column = 0; x < width; x += 11, column++) {
-    const boundary = 69 + Math.sin(column * .37) * 19 + Math.sin(column * .87) * 15
-    for (let y = 0, row = 0; y < 180; y += 11, row++) {
+  const gap = width < 700 ? 14 : 18
+  for (let x = gap / 2, column = 0; x < width; x += gap, column++) {
+    const boundary = 86 + Math.sin(column * .24) * 15 + Math.sin(column * .51) * 8
+    for (let y = gap / 2, row = 0; y < 180; y += gap, row++) {
       const chance = noise(column * 17 + row * 31)
-      if (y < 100 && (y > boundary || (y > boundary - 28 && chance > .77))) {
-        context.fillStyle = silver
-      } else if (y >= 100 && chance < .33 * Math.exp(-(y - 100) / 23)) {
-        context.fillStyle = '#101113'
-      } else continue
-      const size = chance > .91 ? 6 : 11
-      context.fillRect(x, y, size, size)
+      const depth = y - boundary
+      const size = Math.max(.6, Math.min(gap * .4, (depth > 0 ? (75 - depth) / 16 : (depth + 65) / 16) + chance * 1.5))
+      if (depth < -46 || depth > 65 || size < .8) continue
+      context.fillStyle = depth < 0 ? silver : '#101113'
+      context.globalAlpha = depth < 0 ? Math.min(1, (depth + 48) / 25) : Math.min(.8, (65 - depth) / 65)
+      context.beginPath()
+      context.arc(x, y, size, 0, Math.PI * 2)
+      context.fill()
     }
   }
+  context.globalAlpha = 1
 }
 function resize() {
   if (!canvas.value) return
