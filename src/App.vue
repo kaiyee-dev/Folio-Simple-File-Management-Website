@@ -3,11 +3,10 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DayNightToggle from './components/DayNightToggle.vue'
 import DeleteConfirmation from './components/DeleteConfirmation.vue'
 import HeatMap from './components/HeatMap.vue'
-import HeroDotField from './components/HeroDotField.vue'
 import ParticleField from './components/ParticleField.vue'
 import ScrollLight from './components/ScrollLight.vue'
 import ClosingWave from './components/ClosingWave.vue'
-import FooterPixelField from './components/FooterPixelField.vue'
+import FooterDotField from './components/FooterDotField.vue'
 import CreateMenu from './components/CreateMenu.vue'
 import EyeTracker from './components/EyeTracker.vue'
 import VoiceNote from './components/VoiceNote.vue'
@@ -341,15 +340,15 @@ onUnmounted(() => {
       </nav>
       <div class="header-actions">
         <div class="desktop-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'"><span class="language-orbit" aria-hidden="true">◎</span>{{ language === 'en' ? 'EN' : '中文' }}</button></div>
-        <CreateMenu :language="language" :label="t('newNote')" @choose="createFromNav" />
         <nav class="mobile-preferences" :aria-label="t('navWorkspace')"><button class="mobile-workspace" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'"><span class="language-orbit" aria-hidden="true">◎</span>{{ language === 'en' ? 'EN' : '中文' }}</button></nav>
+        <CreateMenu :language="language" :label="t('newNote')" @choose="createFromNav" />
       </div>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
-        <div class="hero-visual"><HeroDotField /><HeatMap class="hero-heat" /></div>
+        <div class="hero-visual"><HeatMap class="hero-heat" /></div>
         <div class="hero-bottom" data-reveal>
           <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
           <p><ScrollLight :segments="[{ text: t('heroAside') }]" /></p>
@@ -358,12 +357,11 @@ onUnmounted(() => {
         <ParticleField />
       </section>
 
-      <section class="discovery" :aria-label="language === 'zh' ? '发现下一句' : 'Discover the next line'" data-reveal><div class="discovery-copy"><span>FOLIO / 01</span><p>{{ language === 'zh' ? '轻轻移动鼠标，发现藏起来的文字。' : 'Move closer and discover what your next idea could be.' }}</p><EyeTracker :language="language" /></div><HiddenLine :language="language" /></section>
+      <section class="discovery" :aria-label="language === 'zh' ? '发现下一句' : 'Discover the next line'" data-reveal><div class="discovery-copy"><span>FOLIO / 01</span><p>{{ language === 'zh' ? '轻轻移动鼠标，发现藏起来的文字。' : 'Move closer and discover what your next idea could be.' }}</p></div><HiddenLine :language="language" /></section>
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight dramatic :segments="[{ text: t('notesHeading') }]" /> <sup>{{ noteCount }}</sup></h2><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div>
-        <div class="activity-section" data-reveal><div class="activity-heading"><span>{{ language === 'zh' ? '工作区动态' : 'WORKSPACE ACTIVITY' }}</span><p>{{ language === 'zh' ? '每一次打开和修改都有迹可循。' : 'A record of what you opened and changed.' }}</p></div><ActivityHistogram :notes="notes" :language="language" /></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight dramatic :segments="[{ text: t('notesHeading') }]" /><sup>{{ noteCount }}</sup></h2><div class="intro-side"><EyeTracker :language="language" /><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
@@ -394,6 +392,7 @@ onUnmounted(() => {
             <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
           </section>
         </div>
+        <div class="activity-section" data-reveal><div class="activity-heading"><span>{{ language === 'zh' ? '工作区动态' : 'WORKSPACE ACTIVITY' }}</span><p>{{ language === 'zh' ? '每一次打开和修改都有迹可循。' : 'A record of what you opened and changed.' }}</p></div><ActivityHistogram :notes="notes" :language="language" /></div>
       </section>
       <section class="closing" aria-labelledby="closing-heading">
         <div class="closing-topline"><span>{{ t('closingTag') }}</span><span>FOLIO / {{ new Date().getFullYear() }}</span></div>
@@ -403,7 +402,7 @@ onUnmounted(() => {
       </section>
     </main>
 
-    <footer class="site-footer"><FooterPixelField /><div class="footer-meta"><span>© {{ new Date().getFullYear() }} FOLIO</span><span>By KAIYEE</span><a href="#top">{{ t('backToTop') }}</a></div><strong class="footer-wordmark" aria-label="Folio">FOLIO</strong></footer>
+    <footer class="site-footer"><FooterDotField /><div class="footer-meta"><span>© {{ new Date().getFullYear() }} FOLIO</span><span>By KAIYEE</span><a href="#top">{{ t('backToTop') }}</a></div><strong class="footer-wordmark" aria-label="Folio">FOLIO</strong></footer>
     <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
   </div>
 </template>
