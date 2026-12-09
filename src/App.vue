@@ -5,7 +5,7 @@ import DeleteConfirmation from './components/DeleteConfirmation.vue'
 import HeatMap from './components/HeatMap.vue'
 import ParticleField from './components/ParticleField.vue'
 import ScrollLight from './components/ScrollLight.vue'
-import SignaturePad from './components/SignaturePad.vue'
+import ClosingWave from './components/ClosingWave.vue'
 
 const copy = {
   en: {
@@ -31,14 +31,13 @@ const copy = {
     deleteHeading: 'Delete this note?', deleteBefore: '“', deleteAfter: '” will be permanently removed. This cannot be undone.',
     keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…',
     footerLeft: 'Keep the thoughts worth keeping.', footerRight: 'Made for curious minds.',
+    closingTag: '03 / THE NEXT PAGE', closingLineOne: 'Your next idea', closingLineTwo: 'begins here.', closingAction: 'Start a note', backToTop: 'Back to top ↑',
     discardPrompt: 'Discard your unsaved changes?', titleRequired: 'Please enter a title.',
     invalidBody: 'Title and content must be text.', titleTooLong: 'Title must be 120 characters or fewer.',
     contentTooLong: 'Content must be 20,000 characters or fewer.', noteMissing: 'Note not found.',
     invalidId: 'Invalid note ID.', invalidJson: 'Invalid JSON.', tooLarge: 'Request is too large.',
     genericError: 'Something went wrong. Please try again.',
-    pageTitle: 'Folio — A home for your ideas', pageDescription: 'Capture, find, and shape your notes.',
-    signatureHeading: 'Your signature', signatureHint: 'Sign this note. Saved on this device.',
-    signHere: 'Sign here', clearSignature: 'Clear', signedLabel: 'Signed', signAgain: 'Signed. Sign again', emptySignature: 'Empty signature pad'
+    pageTitle: 'Folio — A home for your ideas', pageDescription: 'Capture, find, and shape your notes.'
   },
   zh: {
     navWorkspace: '工作区', navHome: '首页', navMenu: '打开菜单', closeMenu: '关闭菜单', newNote: '新建笔记', light: '亮色', dark: '暗色',
@@ -63,14 +62,13 @@ const copy = {
     deleteHeading: '删除这则笔记？', deleteBefore: '“', deleteAfter: '”将被永久删除，此操作无法撤销。',
     keep: '保留笔记', delete: '确认删除', deleting: '删除中…',
     footerLeft: '留住值得记住的想法。', footerRight: '献给好奇的你。',
+    closingTag: '03 / 下一页', closingLineOne: '下一个想法，', closingLineTwo: '从这里开始。', closingAction: '写一则笔记', backToTop: '回到顶部 ↑',
     discardPrompt: '放弃尚未保存的修改吗？', titleRequired: '请填写标题。',
     invalidBody: '标题和内容必须是文字。', titleTooLong: '标题不能超过 120 个字符。',
     contentTooLong: '内容不能超过 20,000 个字符。', noteMissing: '找不到这则笔记。',
     invalidId: '笔记编号无效。', invalidJson: '数据格式无效。', tooLarge: '请求内容过大。',
     genericError: '发生错误，请重试。',
-    pageTitle: 'Folio — 想法的归处', pageDescription: '记录、查找和整理你的笔记。',
-    signatureHeading: '你的签名', signatureHint: '为这则笔记签名，保存在此设备。',
-    signHere: '在此签名', clearSignature: '清除', signedLabel: '已签名', signAgain: '已签名。重新签名', emptySignature: '空白签名板'
+    pageTitle: 'Folio — 想法的归处', pageDescription: '记录、查找和整理你的笔记。'
   }
 }
 
@@ -109,6 +107,7 @@ const saving = ref(false)
 const showDelete = ref(false)
 const view = ref('all')
 const isScrolled = ref(false)
+const isOverClosing = ref(false)
 const motionReady = ref(false)
 let revealObserver
 let scrollFrame = 0
@@ -120,6 +119,8 @@ function updateScrollState() {
   scrollFrame = window.requestAnimationFrame(() => {
     const y = window.scrollY
     isScrolled.value = y > 48
+    const closing = document.querySelector('.closing')?.getBoundingClientRect()
+    isOverClosing.value = Boolean(closing && closing.top < 90 && closing.bottom > 0)
     if (!prefersReducedMotion()) {
       const hero = document.querySelector('.hero')
       if (hero) hero.style.setProperty('--scroll-progress', Math.min(y / Math.max(hero.offsetHeight, 1), 1).toFixed(3))
@@ -145,8 +146,6 @@ function startMotion() {
 }
 
 const selected = computed(() => notes.value.find(note => note.id === selectedId.value))
-const signatureStorageKey = computed(() => `folio-signature-${selectedId.value || 'draft'}`)
-const signatureLabels = computed(() => ({ pad:t('signatureHeading'), hint:t('signHere'), clear:t('clearSignature'), signed:t('signedLabel'), again:t('signAgain'), empty:t('emptySignature') }))
 const isDirty = computed(() => selected.value
   ? title.value !== selected.value.title || content.value !== selected.value.content
   : Boolean(title.value || content.value))
@@ -231,12 +230,6 @@ async function saveNote() {
     const note = await api(selectedId.value ? `/api/notes/${selectedId.value}` : '/api/notes', {
       method: selectedId.value ? 'PUT' : 'POST', body: payload
     })
-    if (!selectedId.value) {
-      try {
-        const draft = localStorage.getItem('folio-signature-draft')
-        if (draft) { localStorage.setItem(`folio-signature-${note.id}`, draft); localStorage.removeItem('folio-signature-draft') }
-      } catch { /* Signature remains available in the current editor. */ }
-    }
     selectedId.value = note.id
     title.value = note.title
     content.value = note.content
@@ -252,7 +245,6 @@ async function deleteNote() {
   error.value = ''
   try {
     await api(`/api/notes/${selectedId.value}`, { method: 'DELETE' })
-    try { localStorage.removeItem(`folio-signature-${selectedId.value}`) } catch { /* Local storage may be unavailable. */ }
     notes.value = notes.value.filter(item => item.id !== selectedId.value)
     showDelete.value = false
     resetEditor()
@@ -290,7 +282,7 @@ onUnmounted(() => {
 
 <template>
   <div class="site-shell" :class="{ 'motion-ready': motionReady }" @keydown="onShortcut">
-    <header class="site-header" :class="{ 'is-scrolled': isScrolled }">
+    <header class="site-header" :class="{ 'is-scrolled': isScrolled, 'is-over-closing': isOverClosing }">
       <a class="brand-pill" href="#top" aria-label="Folio"><HeatMap compact /><span class="brand-indicator"></span></a>
       <nav class="header-links" :aria-label="t('navWorkspace')">
         <a href="#top">{{ t('navHome') }}</a>
@@ -308,7 +300,7 @@ onUnmounted(() => {
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
         <div class="hero-mark"><span class="hero-mark-index" aria-hidden="true">F / 01</span><HeatMap class="hero-heat" /><span class="hero-mark-orbit" aria-hidden="true">✳</span><span class="hero-mark-caption" aria-hidden="true">FOLIO · {{ t('heroEdition') }}</span></div>
         <div class="hero-bottom" data-reveal>
-          <h1 id="hero-heading"><ScrollLight :segments="[{ text: t('heroLineOne') }]" /><br /><em><ScrollLight :segments="[{ text: t('heroLineTwo') }]" /></em></h1>
+          <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
           <p><ScrollLight :segments="[{ text: t('heroAside') }]" /></p>
         </div>
         <div class="hero-foot" data-reveal><button type="button" @click="scrollToWorkspace">{{ t('heroScroll') }}</button><span>{{ t('heroMeta') }}</span></div>
@@ -317,7 +309,7 @@ onUnmounted(() => {
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight :segments="[{ text: t('notesHeading') }]" /> <sup>{{ noteCount }}</sup></h2><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight dramatic :segments="[{ text: t('notesHeading') }]" /> <sup>{{ noteCount }}</sup></h2><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
@@ -339,14 +331,20 @@ onUnmounted(() => {
             <div class="editor-topline"><span>{{ t('editorIndex') }}</span><span>{{ selected ? `N° ${String(selected.id).padStart(3, '0')}` : 'N° —' }}</span></div>
             <div class="editor-heading"><div><h3><ScrollLight :segments="[{ text: t(selected ? 'editingNote' : 'createHeading') }]" /></h3><p><ScrollLight :segments="[{ text: t('editorHint') }]" /></p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
             <form @submit.prevent="saveNote"><label for="note-title">{{ t('titleLabel') }}</label><input id="note-title" v-model="title" type="text" maxlength="120" :placeholder="t('titlePlaceholder')" required /><label for="note-content">{{ t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')"></textarea><div class="editor-form-foot"><span>{{ language === 'zh' ? `${characterCount} 字` : `${wordCount} ${t(wordCount === 1 ? 'word' : 'words')}` }} <span class="foot-separator">/</span> {{ content.length }} {{ t('characters') }}</span><button class="save-button" type="submit" :disabled="saving">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
-            <div class="signature-section"><div class="signature-topline"><strong>{{ t('signatureHeading') }}</strong><span>{{ t('signatureHint') }}</span></div><SignaturePad :key="signatureStorageKey" :storage-key="signatureStorageKey" :labels="signatureLabels" /></div>
             <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
           </section>
         </div>
       </section>
+      <section class="closing" aria-labelledby="closing-heading">
+        <div class="closing-topline"><span>{{ t('closingTag') }}</span><span>FOLIO / {{ new Date().getFullYear() }}</span></div>
+        <h2 id="closing-heading">{{ t('closingLineOne') }}<br /><em>{{ t('closingLineTwo') }}</em></h2>
+        <div class="closing-stage"><ClosingWave /><button class="closing-action" type="button" @click="createFromNav"><span>{{ t('closingAction') }}</span><span class="closing-arrow" aria-hidden="true">↗</span></button></div>
+        <div class="closing-bottomline"><span>✳ FOLIO <small>{{ t('footerLeft') }}</small></span><span>By KAIYEE</span><span>© {{ new Date().getFullYear() }}</span></div>
+        <svg class="closing-edge" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45H28V38H52V49H76V30H104V43H131V24H159V52H184V35H210V47H239V28H267V40H293V21H319V46H348V32H374V55H401V39H428V25H455V50H482V34H507V45H533V26H561V51H589V37H614V22H642V44H670V31H696V53H724V36H751V27H779V48H806V33H835V43H861V19H890V49H916V36H943V52H969V28H995V41H1024V23H1052V48H1080V34H1107V55H1134V29H1162V45H1200V70H0Z" fill="currentColor"/></svg>
+      </section>
     </main>
 
-    <footer class="site-footer"><span>✳ FOLIO</span><span>By KAIYEE</span><span>{{ t('footerRight') }} © {{ new Date().getFullYear() }}</span></footer>
+    <footer class="site-footer"><span>✳ FOLIO</span><a href="#top">{{ t('backToTop') }}</a></footer>
     <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
   </div>
 </template>
