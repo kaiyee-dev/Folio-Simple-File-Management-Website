@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DayNightToggle from './components/DayNightToggle.vue'
 import DeleteConfirmation from './components/DeleteConfirmation.vue'
 import HeatMap from './components/HeatMap.vue'
+import ParticleField from './components/ParticleField.vue'
+import ScrollLight from './components/ScrollLight.vue'
 import SignaturePad from './components/SignaturePad.vue'
 
 const copy = {
@@ -12,7 +14,7 @@ const copy = {
     heroTag: 'A PLACE FOR WHAT MATTERS', heroLineOne: 'Make space', heroLineTwo: 'for ideas.',
     heroAside: 'Your thoughts deserve more than a blank page. Capture them, shape them, return to them.',
     heroScroll: 'SCROLL TO YOUR NOTES', heroMeta: 'A thoughtful home for every thought.', heroEdition: 'EST. 2026 / VOL. 01',
-    sectionIndex: '01 / YOUR WORKSPACE', notesHeading: 'Thoughts in progress.',
+    sectionIndex: '01 / YOUR WORKSPACE', notesHeading: 'Thoughts in progress.', notesHeadingLead: 'Thoughts in ', notesHeadingAccent: 'progress.',
     sectionAside: 'Everything you write, all in one place. Select a note to continue where you left off.',
     allNotes: 'All notes', recent: 'Recent', search: 'Search titles or content',
     loading: 'Loading your notes…', loadFailed: 'Could not load your notes.', retry: 'Try again',
@@ -44,7 +46,7 @@ const copy = {
     heroTag: '给重要的想法留个位置', heroLineOne: '为想法', heroLineTwo: '留出空间。',
     heroAside: '每个念头都值得被认真收藏。记录、打磨，再随时回来接着写。',
     heroScroll: '向下查看笔记', heroMeta: '让每个想法都有归处。', heroEdition: '始于 2026 / 第 01 卷',
-    sectionIndex: '01 / 我的工作区', notesHeading: '正在生长的想法。',
+    sectionIndex: '01 / 我的工作区', notesHeading: '正在生长的想法。', notesHeadingLead: '正在生长的', notesHeadingAccent: '想法。',
     sectionAside: '你的所有文字，都在这里。选择一则笔记，继续未写完的故事。',
     allNotes: '全部笔记', recent: '最近', search: '搜索标题或内容',
     loading: '正在加载笔记…', loadFailed: '无法加载笔记。', retry: '重试',
@@ -89,7 +91,7 @@ watch(language, value => {
 }, { immediate: true })
 watch(theme, value => {
   document.documentElement.dataset.theme = value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#0e0e0e' : '#f6f6f3')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#0e0e0e' : '#e7eaec')
   try { localStorage.setItem('folio-theme', value) } catch { /* Preferences remain usable this visit. */ }
 }, { immediate: true })
 
@@ -106,7 +108,6 @@ const loading = ref(true)
 const saving = ref(false)
 const showDelete = ref(false)
 const view = ref('all')
-const menuOpen = ref(false)
 const isScrolled = ref(false)
 const motionReady = ref(false)
 let revealObserver
@@ -201,7 +202,6 @@ function newNote() {
 }
 
 function createFromNav() {
-  menuOpen.value = false
   if (newNote()) nextTick(() => document.getElementById('editor')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }))
 }
 
@@ -276,7 +276,7 @@ function onShortcut(event) {
     event.preventDefault()
     saveNote()
   }
-  if (event.key === 'Escape') { showDelete.value = false; menuOpen.value = false }
+  if (event.key === 'Escape') showDelete.value = false
 }
 
 function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }) }
@@ -291,7 +291,7 @@ onUnmounted(() => {
 <template>
   <div class="site-shell" :class="{ 'motion-ready': motionReady }" @keydown="onShortcut">
     <header class="site-header" :class="{ 'is-scrolled': isScrolled }">
-      <a class="brand-pill" href="#top" aria-label="Folio" @click="menuOpen = false"><HeatMap compact /><span class="brand-indicator"></span></a>
+      <a class="brand-pill" href="#top" aria-label="Folio"><HeatMap compact /><span class="brand-indicator"></span></a>
       <nav class="header-links" :aria-label="t('navWorkspace')">
         <a href="#top">{{ t('navHome') }}</a>
         <button type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button>
@@ -299,9 +299,8 @@ onUnmounted(() => {
       <div class="header-actions">
         <div class="desktop-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button></div>
         <button class="nav-primary" type="button" @click="createFromNav">{{ t('newNote') }} <span aria-hidden="true">＋</span></button>
-        <button class="menu-toggle" type="button" :aria-label="t(menuOpen ? 'closeMenu' : 'navMenu')" :aria-expanded="menuOpen" aria-controls="mobile-nav" @click="menuOpen = !menuOpen"><span></span><span></span></button>
+        <nav class="mobile-preferences" :aria-label="t('navWorkspace')"><button class="mobile-workspace" type="button" @click="scrollToWorkspace">{{ t('navWorkspace') }}</button><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }}</button></nav>
       </div>
-      <nav v-if="menuOpen" id="mobile-nav" class="mobile-nav" :aria-label="t('navWorkspace')"><a href="#top" @click="menuOpen = false">{{ t('navHome') }}</a><button type="button" @click="menuOpen = false; scrollToWorkspace()">{{ t('navWorkspace') }}</button><div class="mobile-preferences"><DayNightToggle :dark="theme === 'dark'" :label="t('switchTheme')" @toggle="theme = theme === 'light' ? 'dark' : 'light'" /><button class="utility-button language-button" type="button" :aria-label="t('switchLanguage')" @click="language = language === 'en' ? 'zh' : 'en'">{{ language === 'en' ? 'EN' : '中文' }} <span aria-hidden="true">⌄</span></button></div></nav>
     </header>
 
     <main id="top">
@@ -309,16 +308,16 @@ onUnmounted(() => {
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
         <HeatMap class="hero-heat" />
         <div class="hero-bottom" data-reveal>
-          <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
-          <p>{{ t('heroAside') }}</p>
+          <h1 id="hero-heading"><ScrollLight :segments="[{ text: t('heroLineOne') }]" /><br /><em><ScrollLight :segments="[{ text: t('heroLineTwo') }]" /></em></h1>
+          <p><ScrollLight :segments="[{ text: t('heroAside') }]" /></p>
         </div>
         <div class="hero-foot" data-reveal><button type="button" @click="scrollToWorkspace">{{ t('heroScroll') }}</button><span>{{ t('heroMeta') }}</span></div>
-        <div class="halftone-edge" aria-hidden="true"></div>
+        <ParticleField />
       </section>
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading">{{ t('notesHeading') }} <sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight :segments="[{ text: t('notesHeadingLead') }, { text: t('notesHeadingAccent'), accent: true }]" /> <sup>{{ noteCount }}</sup></h2><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
@@ -338,7 +337,7 @@ onUnmounted(() => {
 
           <section id="editor" class="editor" :aria-label="t('editorIndex')" data-reveal>
             <div class="editor-topline"><span>{{ t('editorIndex') }}</span><span>{{ selected ? `N° ${String(selected.id).padStart(3, '0')}` : 'N° —' }}</span></div>
-            <div class="editor-heading"><div><h3>{{ t(selected ? 'editingNote' : 'createHeading') }}</h3><p>{{ t('editorHint') }}</p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
+            <div class="editor-heading"><div><h3><ScrollLight :segments="[{ text: t(selected ? 'editingNote' : 'createHeading') }]" /></h3><p><ScrollLight :segments="[{ text: t('editorHint') }]" /></p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
             <form @submit.prevent="saveNote"><label for="note-title">{{ t('titleLabel') }}</label><input id="note-title" v-model="title" type="text" maxlength="120" :placeholder="t('titlePlaceholder')" required /><label for="note-content">{{ t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')"></textarea><div class="editor-form-foot"><span>{{ language === 'zh' ? `${characterCount} 字` : `${wordCount} ${t(wordCount === 1 ? 'word' : 'words')}` }} <span class="foot-separator">/</span> {{ content.length }} {{ t('characters') }}</span><button class="save-button" type="submit" :disabled="saving">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
             <div class="signature-section"><div class="signature-topline"><strong>{{ t('signatureHeading') }}</strong><span>{{ t('signatureHint') }}</span></div><SignaturePad :key="signatureStorageKey" :storage-key="signatureStorageKey" :labels="signatureLabels" /></div>
             <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
@@ -347,7 +346,7 @@ onUnmounted(() => {
       </section>
     </main>
 
-    <footer class="site-footer"><span>✳ FOLIO</span><span>{{ t('footerLeft') }}</span><span>{{ t('footerRight') }} © {{ new Date().getFullYear() }}</span></footer>
+    <footer class="site-footer"><span>✳ FOLIO</span><span>By KAIYEE</span><span>{{ t('footerRight') }} © {{ new Date().getFullYear() }}</span></footer>
     <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
   </div>
 </template>
