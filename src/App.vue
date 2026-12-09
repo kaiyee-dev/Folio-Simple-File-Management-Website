@@ -298,7 +298,7 @@ onUnmounted(() => {
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
-        <div class="hero-mark"><span class="hero-mark-index" aria-hidden="true">F / 01</span><HeatMap class="hero-heat" /><span class="hero-mark-orbit" aria-hidden="true">✳</span><span class="hero-mark-caption" aria-hidden="true">FOLIO · {{ t('heroEdition') }}</span></div>
+        <HeatMap class="hero-heat" />
         <div class="hero-bottom" data-reveal>
           <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
           <p><ScrollLight :segments="[{ text: t('heroAside') }]" /></p>
