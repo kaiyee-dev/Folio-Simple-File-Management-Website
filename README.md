@@ -1,5 +1,8 @@
 # Folio Notes
 
+Live site: https://folio-kaiyee-notes.botanicalheather8.chatgpt.site  
+Source: https://github.com/kaiyee-dev/Folio-Simple-File-Management-Website
+
 A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. Record real microphone audio and save it with a file. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
 
 The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, fine rules, and a work-gallery rhythm. The Folio mark stands on a clear field; its heat effect renders at the displayed size for a smoother desktop result. A large, centered workspace heading uses silver chrome and scroll lighting, with an eye-tracking square beside its supporting copy. The closing section flows into a circular dot transition that echoes the hero's lower dot field. Motion respects the browser's reduced-motion preference.
@@ -11,6 +14,8 @@ The heat wordmark, create menu, eye tracker, and voice UI are Vue ports of suppl
 ## GitHub sync
 
 This checkout pushes each new `main` commit to the private GitHub repository through the tracked `.githooks/post-commit` hook. Activate it in a fresh clone with `git config core.hooksPath .githooks`. The hook never force-pushes; if GitHub has newer commits or a connection fails, the local commit remains intact and `git push origin main` can be retried after resolving the issue. Uncommitted file edits are not uploaded.
+
+The new Sites project ID is tracked in `.openai/hosting.json`, so the hosted source and GitHub checkout identify the same deployment. A GitHub commit does not by itself publish a new Sites version; deployment is a separate step.
 
 
 ## Run locally
