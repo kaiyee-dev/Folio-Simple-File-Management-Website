@@ -1,0 +1,12 @@
+#!/bin/sh
+
+# Keep the GitHub copy current after commits from this checkout, including
+# commits created by the Site publishing workflow.
+branch=$(git symbolic-ref --quiet --short HEAD) || exit 0
+[ "$branch" = "main" ] || exit 0
+
+if ! git push -q origin main; then
+  printf '%s\n' 'GitHub sync failed; the local commit is safe. Run git push origin main after resolving the error.' >&2
+fi
+
+exit 0

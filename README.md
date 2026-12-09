@@ -8,6 +8,11 @@ The compact floating navigation uses the layout rhythm of [Kage's Clarity naviga
 
 The Folio heat-map wordmark (used in both the header and hero) and per-note signature pad are Vue ports inspired by [Bencho components](https://bencho.dev/licence) (MIT). The heat-map word rests in soft grey and reveals a silver field near the pointer. The day–night switch and animated delete dialog are Vue ports of [Lucian #447](https://lucianlabs.dev/uxui-prompt/#447) and [Lucian #436](https://lucianlabs.dev/uxui-prompt/#436) (MIT). Their license comments remain in the component files. No React or `lucide-react` dependency is needed in this Vue app. Signatures are saved in the current browser's local storage, keyed to a note; they do not sync with the server or other devices.
 
+## GitHub sync
+
+This checkout pushes each new `main` commit to the private GitHub repository through the tracked `.githooks/post-commit` hook. Activate it in a fresh clone with `git config core.hooksPath .githooks`. The hook never force-pushes; if GitHub has newer commits or a connection fails, the local commit remains intact and `git push origin main` can be retried after resolving the issue. Uncommitted file edits are not uploaded.
+
+
 ## Run locally
 
 Requires Node.js 24 or newer and pnpm.
