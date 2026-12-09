@@ -3,9 +3,11 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DayNightToggle from './components/DayNightToggle.vue'
 import DeleteConfirmation from './components/DeleteConfirmation.vue'
 import HeatMap from './components/HeatMap.vue'
+import HeroDotField from './components/HeroDotField.vue'
 import ParticleField from './components/ParticleField.vue'
 import ScrollLight from './components/ScrollLight.vue'
 import ClosingWave from './components/ClosingWave.vue'
+import FooterPixelField from './components/FooterPixelField.vue'
 
 const copy = {
   en: {
@@ -32,6 +34,7 @@ const copy = {
     keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…',
     footerLeft: 'Keep the thoughts worth keeping.', footerRight: 'Made for curious minds.',
     closingTag: '03 / THE NEXT PAGE', closingLineOne: 'Your next idea', closingLineTwo: 'begins here.', closingAction: 'Start a note', backToTop: 'Back to top ↑',
+    creatorLabel: 'CREATOR', emailLabel: 'EMAIL', elsewhereLabel: 'ELSEWHERE', copyEmail: 'COPY', copiedEmail: 'COPIED',
     discardPrompt: 'Discard your unsaved changes?', titleRequired: 'Please enter a title.',
     invalidBody: 'Title and content must be text.', titleTooLong: 'Title must be 120 characters or fewer.',
     contentTooLong: 'Content must be 20,000 characters or fewer.', noteMissing: 'Note not found.',
@@ -63,6 +66,7 @@ const copy = {
     keep: '保留笔记', delete: '确认删除', deleting: '删除中…',
     footerLeft: '留住值得记住的想法。', footerRight: '献给好奇的你。',
     closingTag: '03 / 下一页', closingLineOne: '下一个想法，', closingLineTwo: '从这里开始。', closingAction: '写一则笔记', backToTop: '回到顶部 ↑',
+    creatorLabel: '创作者', emailLabel: '邮箱', elsewhereLabel: '其他平台', copyEmail: '复制', copiedEmail: '已复制',
     discardPrompt: '放弃尚未保存的修改吗？', titleRequired: '请填写标题。',
     invalidBody: '标题和内容必须是文字。', titleTooLong: '标题不能超过 120 个字符。',
     contentTooLong: '内容不能超过 20,000 个字符。', noteMissing: '找不到这则笔记。',
@@ -108,6 +112,7 @@ const showDelete = ref(false)
 const view = ref('all')
 const isScrolled = ref(false)
 const isOverClosing = ref(false)
+const emailCopied = ref(false)
 const motionReady = ref(false)
 let revealObserver
 let scrollFrame = 0
@@ -272,6 +277,10 @@ function onShortcut(event) {
 }
 
 function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }) }
+async function copyCreatorEmail() {
+  try { await navigator.clipboard.writeText('kaiyee0115@gmail.com'); emailCopied.value = true }
+  catch { emailCopied.value = false }
+}
 onMounted(() => { loadNotes(); startMotion() })
 onUnmounted(() => {
   revealObserver?.disconnect()
@@ -298,7 +307,7 @@ onUnmounted(() => {
     <main id="top">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-topline" data-reveal><span>{{ t('heroTag') }}</span><span>{{ t('heroEdition') }}</span></div>
-        <HeatMap class="hero-heat" />
+        <div class="hero-visual"><HeroDotField /><HeatMap class="hero-heat" /></div>
         <div class="hero-bottom" data-reveal>
           <h1 id="hero-heading">{{ t('heroLineOne') }}<br /><em>{{ t('heroLineTwo') }}</em></h1>
           <p><ScrollLight :segments="[{ text: t('heroAside') }]" /></p>
@@ -339,12 +348,11 @@ onUnmounted(() => {
         <div class="closing-topline"><span>{{ t('closingTag') }}</span><span>FOLIO / {{ new Date().getFullYear() }}</span></div>
         <h2 id="closing-heading">{{ t('closingLineOne') }}<br /><em>{{ t('closingLineTwo') }}</em></h2>
         <div class="closing-stage"><ClosingWave /><button class="closing-action" type="button" @click="createFromNav"><span>{{ t('closingAction') }}</span><span class="closing-arrow" aria-hidden="true">↗</span></button></div>
-        <div class="closing-bottomline"><span>✳ FOLIO <small>{{ t('footerLeft') }}</small></span><span>By KAIYEE</span><span>© {{ new Date().getFullYear() }}</span></div>
-        <svg class="closing-edge" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 45H28V38H52V49H76V30H104V43H131V24H159V52H184V35H210V47H239V28H267V40H293V21H319V46H348V32H374V55H401V39H428V25H455V50H482V34H507V45H533V26H561V51H589V37H614V22H642V44H670V31H696V53H724V36H751V27H779V48H806V33H835V43H861V19H890V49H916V36H943V52H969V28H995V41H1024V23H1052V48H1080V34H1107V55H1134V29H1162V45H1200V70H0Z" fill="currentColor"/></svg>
+        <div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>
       </section>
     </main>
 
-    <footer class="site-footer"><span>✳ FOLIO</span><a href="#top">{{ t('backToTop') }}</a></footer>
+    <footer class="site-footer"><FooterPixelField /><div class="footer-meta"><span>© {{ new Date().getFullYear() }} FOLIO</span><span>By KAIYEE</span><a href="#top">{{ t('backToTop') }}</a></div><strong class="footer-wordmark" aria-label="Folio">FOLIO</strong></footer>
     <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
   </div>
 </template>
