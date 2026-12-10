@@ -400,7 +400,7 @@ onUnmounted(() => {
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading">{{ t('notesHeading') }} <sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading"><span class="heading-lead">{{ t('notesHeadingLead') }}</span><em class="heading-accent">{{ t('notesHeadingAccent') }}</em><sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
