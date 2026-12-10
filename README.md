@@ -5,11 +5,15 @@ Source: https://github.com/kaiyee-dev/Folio-Simple-File-Management-Website
 
 A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. Note rows can also be swiped right to open the delete confirmation. The editor supports real microphone recordings, saved with each file alongside its title and content. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
 
-The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, and fine rules. The Folio mark stands on a clear field; its heat effect renders at the displayed size for a smoother desktop result. The workspace heading pairs heavy lettering with a silver serif accent. The compact contact footer displays the creator, email, and GitHub on a silver or charcoal surface that follows the selected theme. Motion respects the browser's reduced-motion preference.
+The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, and fine rules. The Folio mark stands on a clear field; its heat effect renders at the displayed size for a smoother desktop result. The workspace heading uses one heavy typeface throughout. The compact contact footer displays the creator, email, GitHub, and copyright notice on a silver or charcoal surface that follows the selected theme. Motion respects the browser's reduced-motion preference.
 
 The compact floating navigation uses the layout rhythm of [Kage's Clarity navigation reference](https://kage.design/component/clarity-navigation). Its transparent resting state and faint glass surface on scroll take cues from [cries.dev](https://www.cries.dev/), while keeping Folio's own brand, note links, and create action. On narrow screens, a compact single-row navigation keeps the workspace, theme, language, and create controls visible.
 
 The heat wordmark, create menu, and voice recorder are Vue ports of supplied [Bencho components](https://bencho.dev/licence) (MIT). The recorder uses the browser's MediaRecorder API to capture actual audio; the supplied example only simulated recording. The day–night switch and animated delete dialog are Vue ports of [Lucian examples](https://lucianlabs.dev/uxui-prompt/) (MIT). Earlier experiments with eye tracking, a histogram, and cursor reveal remain in the component source but are no longer mounted in the page. Their license comments remain in the component files. The project uses Vue, so React-only dependencies from the examples are not installed.
+
+## Copyright
+
+Copyright © 2026 KAIYEE. All rights reserved for the original Folio material. See [LICENSE](LICENSE) for the proprietary source notice and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the adapted MIT components. The third-party notices and licenses remain in effect for those components.
 
 ## GitHub sync
 
@@ -82,8 +86,8 @@ The published Sites build uses the same Vue interface and REST endpoints with Cl
 
 AI assisted with implementation ideas. I reviewed and adjusted the output before including it:
 
-1. **Prompt:** “Adapt oversized typography and halftone motion to a responsive file workspace.” **Output:** An oversized introduction, dot field, silver heading, and portfolio-like closing. **Modified and verified:** I kept the dot field, returned the Thoughts heading to its first plain style, and reduced the ending to contact details. **Why:** The later page needed less decoration around the note workflow.
-2. **Prompt:** “Port these supplied Bencho Voice note and Create menu examples into Folio.” **Output:** A liquid menu and a waveform recorder concept. **Modified and verified:** I connected the menu to working document, board, folder, and spreadsheet editors; after reviewing the page, I removed the recorder from the interface while preserving older audio fields in the API. **Why:** The requested final editor keeps only title, content, and save.
+1. **Prompt:** “Adapt oversized typography and halftone motion to a responsive file workspace.” **Output:** An oversized introduction, dot field, silver heading, and portfolio-like closing. **Modified and verified:** I kept the dot field, changed the Thoughts heading to a consistent heavy typeface, and reduced the ending to contact details and copyright. **Why:** The note workflow reads more clearly with a simpler heading and footer.
+2. **Prompt:** “Port these supplied Bencho Voice note and Create menu examples into Folio.” **Output:** A liquid menu and a waveform recorder concept. **Modified and verified:** I connected the menu to working document, board, folder, and spreadsheet editors, and replaced the simulated voice example with a MediaRecorder-backed clip saved through the API. **Why:** The user requested recordings that can be played and saved with a note.
 3. **Prompt:** “Use a rebinning histogram to show file activity.” **Output:** A chart based on file open and edit counts. **Modified and verified:** I used real API counters, then removed the chart from the page while keeping the counters in the API. **Why:** The final layout ends after the editor and contact information.
 
 The design uses custom CSS. It does not require Tailwind, Vuetify, Figma, or animation packages.

@@ -33,7 +33,7 @@ const copy = {
     keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…', swipeDelete: 'Swipe right to delete', stopRecordingFirst: 'Stop recording before changing notes.',
     footerLeft: 'Keep the thoughts worth keeping.', footerRight: 'Made for curious minds.',
     closingTag: '03 / THE NEXT PAGE', closingLineOne: 'Your next idea', closingLineTwo: 'begins here.', closingAction: 'Start a note', backToTop: 'Back to top ↑',
-    creatorLabel: 'CREATOR', emailLabel: 'EMAIL', elsewhereLabel: 'ELSEWHERE', copyEmail: 'COPY', copiedEmail: 'COPIED',
+    creatorLabel: 'CREATOR', emailLabel: 'EMAIL', elsewhereLabel: 'ELSEWHERE', copyEmail: 'COPY', copiedEmail: 'COPIED', copyright: '© 2026 KAIYEE. All rights reserved.',
     discardPrompt: 'Discard your unsaved changes?', titleRequired: 'Please enter a title.',
     invalidBody: 'Title and content must be text.', titleTooLong: 'Title must be 120 characters or fewer.',
     contentTooLong: 'Content must be 20,000 characters or fewer.', noteMissing: 'Note not found.',
@@ -65,7 +65,7 @@ const copy = {
     keep: '保留笔记', delete: '确认删除', deleting: '删除中…', swipeDelete: '向右滑动删除', stopRecordingFirst: '请先结束录音，再切换笔记。',
     footerLeft: '留住值得记住的想法。', footerRight: '献给好奇的你。',
     closingTag: '03 / 下一页', closingLineOne: '下一个想法，', closingLineTwo: '从这里开始。', closingAction: '写一则笔记', backToTop: '回到顶部 ↑',
-    creatorLabel: '创作者', emailLabel: '邮箱', elsewhereLabel: '其他平台', copyEmail: '复制', copiedEmail: '已复制',
+    creatorLabel: '创作者', emailLabel: '邮箱', elsewhereLabel: '其他平台', copyEmail: '复制', copiedEmail: '已复制', copyright: '© 2026 KAIYEE。保留所有权利。',
     discardPrompt: '放弃尚未保存的修改吗？', titleRequired: '请填写标题。',
     invalidBody: '标题和内容必须是文字。', titleTooLong: '标题不能超过 120 个字符。',
     contentTooLong: '内容不能超过 20,000 个字符。', noteMissing: '找不到这则笔记。',
@@ -400,7 +400,7 @@ onUnmounted(() => {
 
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading"><span class="heading-lead">{{ t('notesHeadingLead') }}</span><em class="heading-accent">{{ t('notesHeadingAccent') }}</em><sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading"><span class="heading-lead">{{ t('notesHeadingLead') }}</span><span class="heading-accent">{{ t('notesHeadingAccent') }}</span><sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
@@ -439,7 +439,7 @@ onUnmounted(() => {
       </section>
     </main>
 
-    <footer class="site-footer"><div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
+    <footer class="site-footer"><div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div><p class="copyright-note">{{ t('copyright') }}</p></footer>
     <DeleteConfirmation v-if="showDelete && deleteTarget" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${deleteTarget.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false; deleteTarget = null" @confirm="deleteNote" />
   </div>
 </template>
