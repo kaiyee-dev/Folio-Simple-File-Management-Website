@@ -46,6 +46,7 @@ export default {
       return result.meta.changes ? json(await env.DB.prepare(selectNote).bind(openId).first()) : bad('Note not found.', 404)
     }
     if (match && request.method === 'DELETE') {
+      await env.DB.prepare('UPDATE notes SET folder_id = NULL WHERE folder_id = ?').bind(id).run()
       const result = await env.DB.prepare('DELETE FROM notes WHERE id = ?').bind(id).run()
       return result.meta.changes ? new Response(null, { status: 204 }) : bad('Note not found.', 404)
     }

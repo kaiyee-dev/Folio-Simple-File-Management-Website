@@ -49,6 +49,11 @@ test('hosted Worker adapter supports the same CRUD contract', async () => {
     assert.equal(listedBoard.hasAudio, 1)
     assert.equal('audioData' in listedBoard, false)
     assert.equal((await request('/api/notes', json('POST', { title: ' ', content: '' }))).status, 400)
+    const folder = await request('/api/notes', json('POST', { title: 'Archive', content: '', kind: 'folder' }))
+    const child = await request('/api/notes', json('POST', { title: 'Inside', content: 'Keep me', folderId: folder.body.id }))
+    assert.equal(child.body.folderId, folder.body.id)
+    assert.equal((await request(`/api/notes/${folder.body.id}`, { method: 'DELETE' })).status, 204)
+    assert.equal((await request(`/api/notes/${child.body.id}`)).body.folderId, null)
     assert.equal((await request(`/api/notes/${id}`, { method: 'DELETE' })).status, 204)
     assert.equal((await request(`/api/notes/${id}`)).status, 404)
   } finally {
