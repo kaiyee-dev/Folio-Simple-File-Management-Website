@@ -36,6 +36,7 @@ async function start() {
     error.value = label('Recording is not supported in this browser.', '此浏览器不支持录音。'); return
   }
   phase.value = 'asking'
+  emit('recording', true)
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type))

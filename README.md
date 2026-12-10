@@ -3,13 +3,13 @@
 Live site: https://folio-kaiyee-notes.botanicalheather8.chatgpt.site  
 Source: https://github.com/kaiyee-dev/Folio-Simple-File-Management-Website
 
-A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. The editor keeps the title, content, and save action in focus. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
+A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. Note rows can also be swiped right to open the delete confirmation. The editor supports real microphone recordings, saved with each file alongside its title and content. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
 
-The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, and fine rules. The Folio mark stands on a clear field; its heat effect renders at the displayed size for a smoother desktop result. The workspace heading uses the original plain typography. The compact contact footer follows a circular dot transition that echoes the hero's lower dot field. Motion respects the browser's reduced-motion preference.
+The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, and fine rules. The Folio mark stands on a clear field; its heat effect renders at the displayed size for a smoother desktop result. The workspace heading uses the original plain typography. The compact contact footer displays the creator, email, and GitHub without a dot transition. Motion respects the browser's reduced-motion preference.
 
 The compact floating navigation uses the layout rhythm of [Kage's Clarity navigation reference](https://kage.design/component/clarity-navigation). Its transparent resting state and faint glass surface on scroll take cues from [cries.dev](https://www.cries.dev/), while keeping Folio's own brand, note links, and create action. On narrow screens, a compact single-row navigation keeps the workspace, theme, language, and create controls visible.
 
-The heat wordmark and create menu are Vue ports of supplied [Bencho components](https://bencho.dev/licence) (MIT). The day–night switch and animated delete dialog are Vue ports of [Lucian examples](https://lucianlabs.dev/uxui-prompt/) (MIT). Earlier experiments with voice, eye tracking, a histogram, and cursor reveal remain in the component source but are no longer mounted in the page. Their license comments remain in the component files. The project uses Vue, so React-only dependencies from the examples are not installed.
+The heat wordmark, create menu, and voice recorder are Vue ports of supplied [Bencho components](https://bencho.dev/licence) (MIT). The recorder uses the browser's MediaRecorder API to capture actual audio; the supplied example only simulated recording. The day–night switch and animated delete dialog are Vue ports of [Lucian examples](https://lucianlabs.dev/uxui-prompt/) (MIT). Earlier experiments with eye tracking, a histogram, and cursor reveal remain in the component source but are no longer mounted in the page. Their license comments remain in the component files. The project uses Vue, so React-only dependencies from the examples are not installed.
 
 ## GitHub sync
 
@@ -56,7 +56,7 @@ Open `http://localhost:3000`. Notes are stored at `data/notes.sqlite` by default
 | DELETE | `/api/notes/:id` | Delete a note |
 | GET | `/api/health` | Health check |
 
-POST and PUT accept JSON with `title` and `content` strings, `kind` (`document`, `board`, `folder`, `spreadsheet`), optional `folderId`, and optional `audioData` as an audio data URL for older files. The title is required and limited to 120 characters; content is limited to 20,000 characters; encoded audio is limited to 750,000 characters. Boards store a JSON card list, and spreadsheets store a JSON cell grid in `content`. The API still returns `openCount` and `editCount`, though the activity chart is no longer shown. Deleting a folder moves its children to the root. Errors return JSON with an `error` message.
+POST and PUT accept JSON with `title` and `content` strings, `kind` (`document`, `board`, `folder`, `spreadsheet`), optional `folderId`, and optional `audioData` as an audio data URL. The title is required and limited to 120 characters; content is limited to 20,000 characters; encoded audio is limited to 750,000 characters. Boards store a JSON card list, and spreadsheets store a JSON cell grid in `content`. The API still returns `openCount` and `editCount`, though the activity chart is no longer shown. Deleting a folder moves its children to the root. Errors return JSON with an `error` message.
 
 ## Tests
 

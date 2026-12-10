@@ -5,8 +5,8 @@ import DeleteConfirmation from './components/DeleteConfirmation.vue'
 import HeatMap from './components/HeatMap.vue'
 import ParticleField from './components/ParticleField.vue'
 import ScrollLight from './components/ScrollLight.vue'
-import FooterDotField from './components/FooterDotField.vue'
 import CreateMenu from './components/CreateMenu.vue'
+import VoiceNote from './components/VoiceNote.vue'
 
 const copy = {
   en: {
@@ -30,7 +30,7 @@ const copy = {
     create: 'Create note', save: 'Save changes', saving: 'Saving…',
     saved: 'All changes saved', deleted: 'Note deleted', deleteLabel: 'Delete note',
     deleteHeading: 'Delete this note?', deleteBefore: '“', deleteAfter: '” will be permanently removed. This cannot be undone.',
-    keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…',
+    keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…', swipeDelete: 'Swipe right to delete', stopRecordingFirst: 'Stop recording before changing notes.',
     footerLeft: 'Keep the thoughts worth keeping.', footerRight: 'Made for curious minds.',
     closingTag: '03 / THE NEXT PAGE', closingLineOne: 'Your next idea', closingLineTwo: 'begins here.', closingAction: 'Start a note', backToTop: 'Back to top ↑',
     creatorLabel: 'CREATOR', emailLabel: 'EMAIL', elsewhereLabel: 'ELSEWHERE', copyEmail: 'COPY', copiedEmail: 'COPIED',
@@ -62,7 +62,7 @@ const copy = {
     create: '创建笔记', save: '保存修改', saving: '保存中…',
     saved: '所有修改已保存', deleted: '笔记已删除', deleteLabel: '删除笔记',
     deleteHeading: '删除这则笔记？', deleteBefore: '“', deleteAfter: '”将被永久删除，此操作无法撤销。',
-    keep: '保留笔记', delete: '确认删除', deleting: '删除中…',
+    keep: '保留笔记', delete: '确认删除', deleting: '删除中…', swipeDelete: '向右滑动删除', stopRecordingFirst: '请先结束录音，再切换笔记。',
     footerLeft: '留住值得记住的想法。', footerRight: '献给好奇的你。',
     closingTag: '03 / 下一页', closingLineOne: '下一个想法，', closingLineTwo: '从这里开始。', closingAction: '写一则笔记', backToTop: '回到顶部 ↑',
     creatorLabel: '创作者', emailLabel: '邮箱', elsewhereLabel: '其他平台', copyEmail: '复制', copiedEmail: '已复制',
@@ -105,6 +105,7 @@ const kind = ref('document')
 const folderId = ref(null)
 const activeFolderId = ref(null)
 const audioData = ref('')
+const voiceRecording = ref(false)
 const loadingNote = ref(false)
 const search = ref('')
 const status = ref('')
@@ -113,6 +114,9 @@ const loadError = ref(false)
 const loading = ref(true)
 const saving = ref(false)
 const showDelete = ref(false)
+const deleteTarget = ref(null)
+const swipe = ref({ id: null, startX: 0, startY: 0, x: 0, dragging: false })
+const suppressRowClick = ref(null)
 const view = ref('all')
 const isScrolled = ref(false)
 const isOverClosing = ref(false)
@@ -185,7 +189,7 @@ const errorKeys = {
   'Title must be 120 characters or fewer.': 'titleTooLong',
   'Content must be 20000 characters or fewer.': 'contentTooLong',
   'Note not found.': 'noteMissing', 'Invalid note ID.': 'invalidId',
-  'Invalid JSON.': 'invalidJson', 'Request is too large.': 'tooLarge'
+  'Invalid JSON.': 'invalidJson', 'Request is too large.': 'tooLarge', stopRecordingFirst: 'stopRecordingFirst'
 }
 const errorText = computed(() => error.value ? t(errorKeys[error.value] || 'genericError') : '')
 
@@ -218,6 +222,7 @@ function resetEditor() {
 }
 
 function newNote(type = 'document') {
+  if (voiceRecording.value) { error.value = 'stopRecordingFirst'; return false }
   if (isDirty.value && !window.confirm(t('discardPrompt'))) return false
   resetEditor()
   kind.value = type
@@ -232,6 +237,7 @@ function createFromNav(type = 'document') {
 
 async function selectNote(note) {
   if (note.id === selectedId.value) return true
+  if (voiceRecording.value) { error.value = 'stopRecordingFirst'; return false }
   if (isDirty.value && !window.confirm(t('discardPrompt'))) return false
   selectedId.value = note.id
   title.value = note.title
@@ -248,10 +254,10 @@ async function selectNote(note) {
   return true
 }
 async function openFolder(note) { if (await selectNote(note)) activeFolderId.value = note.id }
-function leaveFolder() { if (isDirty.value && !window.confirm(t('discardPrompt'))) return; activeFolderId.value = null; resetEditor() }
+function leaveFolder() { if (voiceRecording.value) { error.value = 'stopRecordingFirst'; return }; if (isDirty.value && !window.confirm(t('discardPrompt'))) return; activeFolderId.value = null; resetEditor() }
 
 async function saveNote() {
-  if (saving.value || loadingNote.value) return
+  if (saving.value || loadingNote.value || voiceRecording.value) return
   if (!title.value.trim()) {
     error.value = 'Please enter a title.'
     document.getElementById('note-title')?.focus()
@@ -277,21 +283,63 @@ async function saveNote() {
   finally { saving.value = false }
 }
 
+function requestDelete(note) {
+  if (!note || saving.value) return
+  if (voiceRecording.value) { error.value = 'stopRecordingFirst'; return }
+  deleteTarget.value = note
+  showDelete.value = true
+}
+
 async function deleteNote() {
-  if (!selectedId.value || saving.value) return
+  const target = deleteTarget.value
+  if (!target || saving.value) return
   saving.value = true
   error.value = ''
   try {
-    await api(`/api/notes/${selectedId.value}`, { method: 'DELETE' })
-    notes.value = notes.value.filter(item => item.id !== selectedId.value)
-    if (activeFolderId.value === selectedId.value) activeFolderId.value = null
+    await api(`/api/notes/${target.id}`, { method: 'DELETE' })
+    notes.value = notes.value.filter(item => item.id !== target.id)
+    if (activeFolderId.value === target.id) activeFolderId.value = null
     showDelete.value = false
-    resetEditor()
+    deleteTarget.value = null
+    if (selectedId.value === target.id) resetEditor()
     status.value = 'deleted'
   } catch (err) {
     showDelete.value = false
+    deleteTarget.value = null
     error.value = err.message
   } finally { saving.value = false }
+}
+
+function beginRowSwipe(note, event) {
+  if (event.button !== 0) return
+  swipe.value = { id: note.id, startX: event.clientX, startY: event.clientY, x: 0, dragging: false }
+  event.currentTarget.setPointerCapture?.(event.pointerId)
+}
+function moveRowSwipe(note, event) {
+  const current = swipe.value
+  if (current.id !== note.id) return
+  const dx = event.clientX - current.startX
+  const dy = event.clientY - current.startY
+  if (!current.dragging && (dx < 9 || Math.abs(dx) < Math.abs(dy) * 1.2)) return
+  swipe.value = { ...current, x: Math.min(112, Math.max(0, dx)), dragging: true }
+}
+function endRowSwipe(note) {
+  const current = swipe.value
+  if (current.id !== note.id) return
+  if (current.dragging) {
+    suppressRowClick.value = note.id
+    window.setTimeout(() => { if (suppressRowClick.value === note.id) suppressRowClick.value = null }, 80)
+  }
+  swipe.value = { id: null, startX: 0, startY: 0, x: 0, dragging: false }
+  if (current.x >= 72) requestDelete(note)
+}
+function cancelRowSwipe() {
+  swipe.value = { id: null, startX: 0, startY: 0, x: 0, dragging: false }
+}
+function openNoteFromRow(note) {
+  if (suppressRowClick.value === note.id) { suppressRowClick.value = null; return }
+  if (note.kind === 'folder') openFolder(note)
+  else selectNote(note)
 }
 
 function formatDate(value) {
@@ -307,7 +355,7 @@ function onShortcut(event) {
     event.preventDefault()
     saveNote()
   }
-  if (event.key === 'Escape') showDelete.value = false
+  if (event.key === 'Escape') { showDelete.value = false; deleteTarget.value = null }
 }
 
 function scrollToWorkspace() { document.getElementById('workspace')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth' }) }
@@ -367,25 +415,31 @@ onUnmounted(() => {
             <div v-if="loading" class="library-empty" role="status">{{ t('loading') }}</div>
             <div v-else-if="loadError" class="library-empty" role="alert">{{ t('loadFailed') }} <button type="button" @click="loadNotes">{{ t('retry') }}</button></div>
             <div v-else-if="!filteredNotes.length" class="library-empty"><span class="empty-asterisk" aria-hidden="true">✳</span><strong>{{ t(search ? 'noMatches' : 'empty') }}</strong><p>{{ t(search ? 'noMatchesHint' : 'emptyHint') }}</p></div>
-            <TransitionGroup v-else name="note" tag="div" class="note-list"><button v-for="(note, index) in filteredNotes" :key="note.id" class="note-row" :class="{ selected: selectedId === note.id }" type="button" @click="note.kind === 'folder' ? openFolder(note) : selectNote(note)"><span class="row-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="row-body"><strong>{{ note.title }}</strong><span>{{ formatLabel(note.kind) }} · {{ note.kind === 'document' ? (note.content || t('noContent')) : (note.kind === 'folder' ? (language === 'zh' ? '打开文件夹' : 'Open folder') : (language === 'zh' ? '点击编辑' : 'Open to edit')) }}</span><small>{{ formatDate(note.updatedAt) }} · {{ note.openCount || 0 }} {{ language === 'zh' ? '次打开' : 'opens' }}</small></span><span class="row-arrow" aria-hidden="true">{{ note.kind === 'folder' ? '↗' : '✳' }}</span></button></TransitionGroup>
+            <TransitionGroup v-else name="note" tag="div" class="note-list">
+              <div v-for="(note, index) in filteredNotes" :key="note.id" class="note-swipe">
+                <span class="swipe-cue" aria-hidden="true">{{ t('delete') }} →</span>
+                <button class="note-row" :class="{ selected: selectedId === note.id, 'is-swiping': swipe.id === note.id && swipe.dragging }" :style="swipe.id === note.id ? { transform: `translateX(${swipe.x}px)` } : null" type="button" :aria-description="t('swipeDelete')" @pointerdown="beginRowSwipe(note, $event)" @pointermove="moveRowSwipe(note, $event)" @pointerup="endRowSwipe(note)" @pointercancel="cancelRowSwipe" @click="openNoteFromRow(note)"><span class="row-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="row-body"><strong>{{ note.title }}</strong><span>{{ formatLabel(note.kind) }} · {{ note.kind === 'document' ? (note.content || t('noContent')) : (note.kind === 'folder' ? (language === 'zh' ? '打开文件夹' : 'Open folder') : (language === 'zh' ? '点击编辑' : 'Open to edit')) }}</span><small>{{ formatDate(note.updatedAt) }} · {{ note.openCount || 0 }} {{ language === 'zh' ? '次打开' : 'opens' }}</small></span><span class="row-arrow" aria-hidden="true">{{ note.kind === 'folder' ? '↗' : '✳' }}</span></button>
+              </div>
+            </TransitionGroup>
             <div class="library-foot"><span>{{ t('archiveLabel') }}</span><span>{{ noteCount }} / ∞</span></div>
           </section>
 
           <section id="editor" class="editor" :aria-label="t('editorIndex')" data-reveal>
             <div class="editor-topline"><span>{{ t('editorIndex') }}</span><span>{{ selected ? `N° ${String(selected.id).padStart(3, '0')}` : 'N° —' }}</span></div>
-            <div class="editor-heading"><div><span class="format-eyebrow">{{ formatLabel(kind) }}</span><h3><ScrollLight :segments="[{ text: t(selected ? 'editingNote' : 'createHeading') }]" /></h3><p><ScrollLight :segments="[{ text: t('editorHint') }]" /></p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="showDelete = true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
+            <div class="editor-heading"><div><span class="format-eyebrow">{{ formatLabel(kind) }}</span><h3><ScrollLight :segments="[{ text: t(selected ? 'editingNote' : 'createHeading') }]" /></h3><p><ScrollLight :segments="[{ text: t('editorHint') }]" /></p></div><button v-if="selected" class="delete-trigger" type="button" :aria-label="t('deleteLabel')" @click="requestDelete(selected)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></div>
             <form @submit.prevent="saveNote"><label for="note-title">{{ t('titleLabel') }}</label><input id="note-title" v-model="title" type="text" maxlength="120" :placeholder="t('titlePlaceholder')" required />
               <template v-if="kind === 'document' || kind === 'folder'"><label for="note-content">{{ kind === 'folder' ? (language === 'zh' ? '文件夹描述' : 'FOLDER DESCRIPTION') : t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')" :class="{ 'folder-description': kind === 'folder' }"></textarea></template>
               <div v-else-if="kind === 'board'" class="board-editor"><div class="format-toolbar"><span>{{ language === 'zh' ? '看板卡片' : 'BOARD CARDS' }}</span><button type="button" @click="addCard">＋ {{ language === 'zh' ? '添加卡片' : 'Add card' }}</button></div><div class="board-cards"><div v-for="(card, i) in boardCards" :key="i" class="board-card"><textarea :value="card" :aria-label="`${language === 'zh' ? '卡片' : 'Card'} ${i + 1}`" :placeholder="language === 'zh' ? '写下一个想法…' : 'Write an idea…'" @input="updateCard(i, $event.target.value)"></textarea><button type="button" :aria-label="language === 'zh' ? '移除卡片' : 'Remove card'" @click="removeCard(i)">×</button></div></div></div>
               <div v-else class="sheet-editor"><div class="format-toolbar"><span>{{ language === 'zh' ? '电子表格' : 'SPREADSHEET' }}</span><span><button type="button" @click="addRow">＋ {{ language === 'zh' ? '行' : 'Row' }}</button><button type="button" @click="addColumn">＋ {{ language === 'zh' ? '列' : 'Column' }}</button></span></div><div class="sheet-scroll"><table><tbody><tr v-for="(row, ri) in sheetRows" :key="ri"><th scope="row">{{ ri + 1 }}</th><td v-for="(cell, ci) in row" :key="ci"><input :value="cell" :aria-label="`${language === 'zh' ? '单元格' : 'Cell'} ${ri + 1}-${ci + 1}`" maxlength="500" @input="updateCell(ri,ci,$event.target.value)" /></td></tr></tbody></table></div></div>
-              <div class="editor-form-foot"><button class="save-button" type="submit" :disabled="saving || loadingNote">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
+              <VoiceNote v-if="kind !== 'folder'" v-model="audioData" :language="language" @recording="voiceRecording = $event" />
+              <div class="editor-form-foot"><button class="save-button" type="submit" :disabled="saving || loadingNote || voiceRecording">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
             <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
           </section>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer"><FooterDotField /><div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
-    <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
+    <footer class="site-footer"><div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
+    <DeleteConfirmation v-if="showDelete && deleteTarget" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${deleteTarget.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false; deleteTarget = null" @confirm="deleteNote" />
   </div>
 </template>
