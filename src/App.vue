@@ -5,13 +5,8 @@ import DeleteConfirmation from './components/DeleteConfirmation.vue'
 import HeatMap from './components/HeatMap.vue'
 import ParticleField from './components/ParticleField.vue'
 import ScrollLight from './components/ScrollLight.vue'
-import ClosingWave from './components/ClosingWave.vue'
 import FooterDotField from './components/FooterDotField.vue'
 import CreateMenu from './components/CreateMenu.vue'
-import EyeTracker from './components/EyeTracker.vue'
-import VoiceNote from './components/VoiceNote.vue'
-import ActivityHistogram from './components/ActivityHistogram.vue'
-import HiddenLine from './components/HiddenLine.vue'
 
 const copy = {
   en: {
@@ -110,7 +105,6 @@ const kind = ref('document')
 const folderId = ref(null)
 const activeFolderId = ref(null)
 const audioData = ref('')
-const voiceRecording = ref(false)
 const loadingNote = ref(false)
 const search = ref('')
 const status = ref('')
@@ -161,9 +155,10 @@ function startMotion() {
 }
 
 const selected = computed(() => notes.value.find(note => note.id === selectedId.value))
+const initialContent = type => type === 'board' ? JSON.stringify(['']) : type === 'spreadsheet' ? JSON.stringify([['', '', ''], ['', '', ''], ['', '', '']]) : ''
 const isDirty = computed(() => selected.value
   ? title.value !== selected.value.title || content.value !== selected.value.content || kind.value !== selected.value.kind || folderId.value !== selected.value.folderId || audioData.value !== (selected.value.audioData || '')
-  : Boolean(title.value || content.value || audioData.value))
+  : Boolean(title.value || content.value !== initialContent(kind.value) || audioData.value))
 const formatLabels = { document: { en: 'Document', zh: '文档' }, board: { en: 'Board', zh: '看板' }, folder: { en: 'Folder', zh: '文件夹' }, spreadsheet: { en: 'Spreadsheet', zh: '电子表格' } }
 const formatLabel = value => formatLabels[value]?.[language.value] || formatLabels.document[language.value]
 function parseContent(fallback) { try { return JSON.parse(content.value) || fallback } catch { return fallback } }
@@ -183,8 +178,6 @@ const filteredNotes = computed(() => {
     return !term || `${note.title} ${note.content}`.toLowerCase().includes(term)
   })
 })
-const wordCount = computed(() => content.value.trim() ? content.value.trim().split(/\s+/).length : 0)
-const characterCount = computed(() => content.value.replace(/\s/g, '').length)
 const noteCount = computed(() => String(notes.value.length).padStart(2, '0'))
 const errorKeys = {
   'Please enter a title.': 'titleRequired',
@@ -228,7 +221,7 @@ function newNote(type = 'document') {
   if (isDirty.value && !window.confirm(t('discardPrompt'))) return false
   resetEditor()
   kind.value = type
-  content.value = type === 'board' ? JSON.stringify(['']) : type === 'spreadsheet' ? JSON.stringify([['', '', ''], ['', '', ''], ['', '', '']]) : ''
+  content.value = initialContent(type)
   nextTick(() => document.getElementById('note-title')?.focus())
   return true
 }
@@ -258,7 +251,7 @@ async function openFolder(note) { if (await selectNote(note)) activeFolderId.val
 function leaveFolder() { if (isDirty.value && !window.confirm(t('discardPrompt'))) return; activeFolderId.value = null; resetEditor() }
 
 async function saveNote() {
-  if (saving.value || voiceRecording.value || loadingNote.value) return
+  if (saving.value || loadingNote.value) return
   if (!title.value.trim()) {
     error.value = 'Please enter a title.'
     document.getElementById('note-title')?.focus()
@@ -357,11 +350,9 @@ onUnmounted(() => {
         <ParticleField />
       </section>
 
-      <section class="discovery" :aria-label="language === 'zh' ? '发现下一句' : 'Discover the next line'" data-reveal><div class="discovery-copy"><span>FOLIO / 01</span><p>{{ language === 'zh' ? '轻轻移动鼠标，发现藏起来的文字。' : 'Move closer and discover what your next idea could be.' }}</p></div><HiddenLine :language="language" /></section>
-
       <section id="workspace" class="workspace-section" aria-labelledby="workspace-heading">
         <div class="section-topline" data-reveal><span>{{ t('sectionIndex') }}</span><span>FOLIO / {{ noteCount }}</span></div>
-        <div class="section-intro" data-reveal><h2 id="workspace-heading"><ScrollLight dramatic :segments="[{ text: t('notesHeading') }]" /><sup>{{ noteCount }}</sup></h2><div class="intro-side"><EyeTracker :language="language" /><p><ScrollLight :segments="[{ text: t('sectionAside') }]" /></p></div></div>
+        <div class="section-intro" data-reveal><h2 id="workspace-heading">{{ t('notesHeading') }} <sup>{{ noteCount }}</sup></h2><p>{{ t('sectionAside') }}</p></div>
         <div class="workspace-layout">
           <section class="library" :aria-label="t('allNotes')" data-reveal>
             <div class="library-toolbar">
@@ -387,22 +378,14 @@ onUnmounted(() => {
               <template v-if="kind === 'document' || kind === 'folder'"><label for="note-content">{{ kind === 'folder' ? (language === 'zh' ? '文件夹描述' : 'FOLDER DESCRIPTION') : t('contentLabel') }}</label><textarea id="note-content" v-model="content" maxlength="20000" :placeholder="t('contentPlaceholder')" :class="{ 'folder-description': kind === 'folder' }"></textarea></template>
               <div v-else-if="kind === 'board'" class="board-editor"><div class="format-toolbar"><span>{{ language === 'zh' ? '看板卡片' : 'BOARD CARDS' }}</span><button type="button" @click="addCard">＋ {{ language === 'zh' ? '添加卡片' : 'Add card' }}</button></div><div class="board-cards"><div v-for="(card, i) in boardCards" :key="i" class="board-card"><textarea :value="card" :aria-label="`${language === 'zh' ? '卡片' : 'Card'} ${i + 1}`" :placeholder="language === 'zh' ? '写下一个想法…' : 'Write an idea…'" @input="updateCard(i, $event.target.value)"></textarea><button type="button" :aria-label="language === 'zh' ? '移除卡片' : 'Remove card'" @click="removeCard(i)">×</button></div></div></div>
               <div v-else class="sheet-editor"><div class="format-toolbar"><span>{{ language === 'zh' ? '电子表格' : 'SPREADSHEET' }}</span><span><button type="button" @click="addRow">＋ {{ language === 'zh' ? '行' : 'Row' }}</button><button type="button" @click="addColumn">＋ {{ language === 'zh' ? '列' : 'Column' }}</button></span></div><div class="sheet-scroll"><table><tbody><tr v-for="(row, ri) in sheetRows" :key="ri"><th scope="row">{{ ri + 1 }}</th><td v-for="(cell, ci) in row" :key="ci"><input :value="cell" :aria-label="`${language === 'zh' ? '单元格' : 'Cell'} ${ri + 1}-${ci + 1}`" maxlength="500" @input="updateCell(ri,ci,$event.target.value)" /></td></tr></tbody></table></div></div>
-              <VoiceNote v-if="kind !== 'folder'" v-model="audioData" :language="language" @recording="voiceRecording = $event" />
-              <div class="editor-form-foot"><span>{{ kind === 'document' ? (language === 'zh' ? `${characterCount} 字` : `${wordCount} ${t(wordCount === 1 ? 'word' : 'words')}`) : formatLabel(kind) }} <span class="foot-separator">/</span> {{ content.length }} {{ t('characters') }}</span><button class="save-button" type="submit" :disabled="saving || voiceRecording || loadingNote">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
+              <div class="editor-form-foot"><button class="save-button" type="submit" :disabled="saving || loadingNote">{{ saving ? t('saving') : t(selected ? 'save' : 'create') }} <span aria-hidden="true">✳</span></button></div></form>
             <p v-if="error" class="form-message error" role="alert">{{ errorText }}</p><p v-else-if="status" class="form-message" role="status">✓ {{ t(status) }}</p>
           </section>
         </div>
-        <div class="activity-section" data-reveal><div class="activity-heading"><span>{{ language === 'zh' ? '工作区动态' : 'WORKSPACE ACTIVITY' }}</span><p>{{ language === 'zh' ? '每一次打开和修改都有迹可循。' : 'A record of what you opened and changed.' }}</p></div><ActivityHistogram :notes="notes" :language="language" /></div>
-      </section>
-      <section class="closing" aria-labelledby="closing-heading">
-        <div class="closing-topline"><span>{{ t('closingTag') }}</span><span>FOLIO / {{ new Date().getFullYear() }}</span></div>
-        <h2 id="closing-heading">{{ t('closingLineOne') }}<br /><em>{{ t('closingLineTwo') }}</em></h2>
-        <div class="closing-stage"><ClosingWave /><button class="closing-action" type="button" @click="createFromNav('document')"><span>{{ t('closingAction') }}</span><span class="closing-arrow" aria-hidden="true">↗</span></button></div>
-        <div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>
       </section>
     </main>
 
-    <footer class="site-footer"><FooterDotField /><div class="footer-meta"><span>© {{ new Date().getFullYear() }} FOLIO</span><span>By KAIYEE</span><a href="#top">{{ t('backToTop') }}</a></div><strong class="footer-wordmark" aria-label="Folio">FOLIO</strong></footer>
+    <footer class="site-footer"><FooterDotField /><div class="creator-note"><div><span>{{ t('creatorLabel') }}</span><strong>By KAIYEE</strong></div><div><span>{{ t('emailLabel') }}</span><div class="creator-email"><a href="mailto:kaiyee0115@gmail.com">kaiyee0115@gmail.com</a><button type="button" @click="copyCreatorEmail">{{ t(emailCopied ? 'copiedEmail' : 'copyEmail') }}</button></div></div><div><span>{{ t('elsewhereLabel') }}</span><a href="https://github.com/kaiyee-dev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div></footer>
     <DeleteConfirmation v-if="showDelete" :heading="t('deleteHeading')" :message="`${t('deleteBefore')}${selected?.title}${t('deleteAfter')}`" :cancel-label="t('keep')" :delete-label="t('delete')" :busy="saving" @cancel="showDelete = false" @confirm="deleteNote" />
   </div>
 </template>
