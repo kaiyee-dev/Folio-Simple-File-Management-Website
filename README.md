@@ -3,7 +3,7 @@
 Live site: https://folio-kaiyee-notes.botanicalheather8.chatgpt.site  
 Source: https://github.com/kaiyee-dev/Folio-Simple-File-Management-Website
 
-A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. Note rows can also be swiped right to open the delete confirmation. The editor supports real microphone recordings, saved with each file alongside its title and content. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
+A responsive file manager built with Vue 3, Express 5, and SQLite. Create documents, boards, folders, and spreadsheets; edit or delete them with confirmation. Note rows can also be swiped left to open the delete confirmation. The editor supports real microphone recordings, saved with each file alongside its title and content. The interface supports light and dark modes and English and Chinese, with preferences saved in browser storage.
 
 The editorial layout takes inspiration from the [CNSL404 portfolio](https://www.cnsl404.com/#work): oversized type, soft graphic lettering, generous spacing, and fine rules. The Folio mark stands on a clear field; its heat effect renders at the displayed size for a smoother desktop result. The workspace heading uses one heavy typeface throughout. The compact contact footer displays the creator, email, GitHub, and copyright notice on a silver or charcoal surface that follows the selected theme. Motion respects the browser's reduced-motion preference.
 

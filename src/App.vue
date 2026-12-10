@@ -30,7 +30,7 @@ const copy = {
     create: 'Create note', save: 'Save changes', saving: 'Saving…',
     saved: 'All changes saved', deleted: 'Note deleted', deleteLabel: 'Delete note',
     deleteHeading: 'Delete this note?', deleteBefore: '“', deleteAfter: '” will be permanently removed. This cannot be undone.',
-    keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…', swipeDelete: 'Swipe right to delete', stopRecordingFirst: 'Stop recording before changing notes.',
+    keep: 'Keep note', delete: 'Delete note', deleting: 'Deleting…', swipeDelete: 'Swipe left to delete', stopRecordingFirst: 'Stop recording before changing notes.',
     footerLeft: 'Keep the thoughts worth keeping.', footerRight: 'Made for curious minds.',
     closingTag: '03 / THE NEXT PAGE', closingLineOne: 'Your next idea', closingLineTwo: 'begins here.', closingAction: 'Start a note', backToTop: 'Back to top ↑',
     creatorLabel: 'CREATOR', emailLabel: 'EMAIL', elsewhereLabel: 'ELSEWHERE', copyEmail: 'COPY', copiedEmail: 'COPIED', copyright: '© 2026 KAIYEE. All rights reserved.',
@@ -62,7 +62,7 @@ const copy = {
     create: '创建笔记', save: '保存修改', saving: '保存中…',
     saved: '所有修改已保存', deleted: '笔记已删除', deleteLabel: '删除笔记',
     deleteHeading: '删除这则笔记？', deleteBefore: '“', deleteAfter: '”将被永久删除，此操作无法撤销。',
-    keep: '保留笔记', delete: '确认删除', deleting: '删除中…', swipeDelete: '向右滑动删除', stopRecordingFirst: '请先结束录音，再切换笔记。',
+    keep: '保留笔记', delete: '确认删除', deleting: '删除中…', swipeDelete: '向左滑动删除', stopRecordingFirst: '请先结束录音，再切换笔记。',
     footerLeft: '留住值得记住的想法。', footerRight: '献给好奇的你。',
     closingTag: '03 / 下一页', closingLineOne: '下一个想法，', closingLineTwo: '从这里开始。', closingAction: '写一则笔记', backToTop: '回到顶部 ↑',
     creatorLabel: '创作者', emailLabel: '邮箱', elsewhereLabel: '其他平台', copyEmail: '复制', copiedEmail: '已复制', copyright: '© 2026 KAIYEE。保留所有权利。',
@@ -320,8 +320,8 @@ function moveRowSwipe(note, event) {
   if (current.id !== note.id) return
   const dx = event.clientX - current.startX
   const dy = event.clientY - current.startY
-  if (!current.dragging && (dx < 9 || Math.abs(dx) < Math.abs(dy) * 1.2)) return
-  swipe.value = { ...current, x: Math.min(112, Math.max(0, dx)), dragging: true }
+  if (!current.dragging && (dx > -9 || Math.abs(dx) < Math.abs(dy) * 1.2)) return
+  swipe.value = { ...current, x: Math.max(-112, Math.min(0, dx)), dragging: true }
 }
 function endRowSwipe(note) {
   const current = swipe.value
@@ -331,7 +331,7 @@ function endRowSwipe(note) {
     window.setTimeout(() => { if (suppressRowClick.value === note.id) suppressRowClick.value = null }, 80)
   }
   swipe.value = { id: null, startX: 0, startY: 0, x: 0, dragging: false }
-  if (current.x >= 72) requestDelete(note)
+  if (current.x <= -72) requestDelete(note)
 }
 function cancelRowSwipe() {
   swipe.value = { id: null, startX: 0, startY: 0, x: 0, dragging: false }
@@ -417,7 +417,7 @@ onUnmounted(() => {
             <div v-else-if="!filteredNotes.length" class="library-empty"><span class="empty-asterisk" aria-hidden="true">✳</span><strong>{{ t(search ? 'noMatches' : 'empty') }}</strong><p>{{ t(search ? 'noMatchesHint' : 'emptyHint') }}</p></div>
             <TransitionGroup v-else name="note" tag="div" class="note-list">
               <div v-for="(note, index) in filteredNotes" :key="note.id" class="note-swipe">
-                <span class="swipe-cue" aria-hidden="true">{{ t('delete') }} →</span>
+                <span class="swipe-cue" aria-hidden="true">← {{ t('delete') }}</span>
                 <button class="note-row" :class="{ selected: selectedId === note.id, 'is-swiping': swipe.id === note.id && swipe.dragging }" :style="swipe.id === note.id ? { transform: `translateX(${swipe.x}px)` } : null" type="button" :aria-description="t('swipeDelete')" @pointerdown="beginRowSwipe(note, $event)" @pointermove="moveRowSwipe(note, $event)" @pointerup="endRowSwipe(note)" @pointercancel="cancelRowSwipe" @click="openNoteFromRow(note)"><span class="row-number">{{ String(index + 1).padStart(2, '0') }}</span><span class="row-body"><strong>{{ note.title }}</strong><span>{{ formatLabel(note.kind) }} · {{ note.kind === 'document' ? (note.content || t('noContent')) : (note.kind === 'folder' ? (language === 'zh' ? '打开文件夹' : 'Open folder') : (language === 'zh' ? '点击编辑' : 'Open to edit')) }}</span><small>{{ formatDate(note.updatedAt) }} · {{ note.openCount || 0 }} {{ language === 'zh' ? '次打开' : 'opens' }}</small></span><span class="row-arrow" aria-hidden="true">{{ note.kind === 'folder' ? '↗' : '✳' }}</span></button>
               </div>
             </TransitionGroup>
